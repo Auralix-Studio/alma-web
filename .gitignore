@@ -1,0 +1,8 @@
+.DS_Store
+Thumbs.db
+*.log
+__pycache__/
+*.pyc
+_site/
+node_modules/
+medicion.json

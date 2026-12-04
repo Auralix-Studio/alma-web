@@ -1,0 +1,54 @@
+name: Sitio de Alma
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Pruebas del sitio
+        run: npm test
+
+  desplegar:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: probar
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      # Only public files are published: tests and tooling stay in the repo.
+      - name: Preparar _site
+        run: |
+          mkdir _site
+          cp -r index.html css js assets _site/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      # GitHub sometimes lists a freshly uploaded artifact late («Found 0 artifact(s)»).
+      - name: Esperar al artefacto
+        run: sleep 25
+      - id: deployment
+        uses: actions/deploy-pages@v5
