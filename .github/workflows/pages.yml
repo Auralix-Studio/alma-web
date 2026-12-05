@@ -37,11 +37,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
-      # Only public files are published: tests and tooling stay in the repo.
+      # Only public files are published: tests, tooling and agent notes stay in the repo.
       - name: Preparar _site
         run: |
           mkdir _site
-          cp -r index.html css js assets _site/
+          cp -r *.html css js assets motor sitemap.xml robots.txt _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

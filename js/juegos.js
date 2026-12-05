@@ -1,11 +1,14 @@
 /**
- * ALMA — Motor de Laboratorio Técnico y Telemetría
- * Módulos incluidos:
- * 1. Inspección de Memoria (Valor vs. Referencia)
- * 2. Depuración Semántica (Diagnóstico de Código)
- * 3. Navegación Autónoma de Algoritmos (Canvas 2D)
+ * ALMA — Motor de Laboratorio Técnico y Telemetría (laboratorio.html)
  *
- * Cero emojis. Estilo técnico y telemetría de sistemas.
+ * Módulos incluidos:
+ *  1. Inspección de Memoria (Valor vs. Referencia)
+ *  2. Depuración Semántica (Diagnóstico de Código)
+ *  3. Navegación Autónoma de Algoritmos (Canvas 2D + motor/alma.wasm)
+ *  4. Laboratorio TDD (motor/alma.wasm)
+ *  5. Simulador de Registros CPU x86-64
+ *
+ * Cero emojis. Ejecución real mediante window.motorAlma (motor/alma.wasm).
  */
 
 class AudioSintetizador {
@@ -61,11 +64,11 @@ class AudioSintetizador {
 
 class SistemaGamificacion {
   constructor() {
-    this.xp = (typeof localStorage !== 'undefined' && localStorage.getItem('alma_xp')) 
-      ? parseInt(localStorage.getItem('alma_xp'), 10) 
+    this.xp = (typeof localStorage !== 'undefined' && localStorage.getItem('alma_xp'))
+      ? parseInt(localStorage.getItem('alma_xp'), 10)
       : 0;
-    this.logros = (typeof localStorage !== 'undefined' && localStorage.getItem('alma_logros')) 
-      ? JSON.parse(localStorage.getItem('alma_logros')) 
+    this.logros = (typeof localStorage !== 'undefined' && localStorage.getItem('alma_logros'))
+      ? JSON.parse(localStorage.getItem('alma_logros'))
       : [];
     this.audio = new AudioSintetizador();
     this.actualizarUI();
@@ -73,7 +76,7 @@ class SistemaGamificacion {
 
   sumarXP(puntos, motivo = '') {
     this.xp += puntos;
-    if (typeof localStorage !== 'undefined') localStorage.setItem('alma_xp', this.xp);
+    if (typeof localStorage !== 'undefined') localStorage.setItem('alma_xp', String(this.xp));
     this.audio.acierto();
     this.actualizarUI();
     this.mostrarNotificacion(`+${puntos} XP &bull; ${motivo}`);
@@ -88,7 +91,7 @@ class SistemaGamificacion {
     return { nivel: 5, rango: 'Arquitecto de Compiladores', min: 1000, max: 2500 };
   }
 
-  desbloquearLogro(id, titulo, desc) {
+  desbloquearLogro(id, titulo) {
     if (!this.logros.includes(id)) {
       this.logros.push(id);
       if (typeof localStorage !== 'undefined') {
@@ -105,6 +108,8 @@ class SistemaGamificacion {
     if (!toast) {
       toast = document.createElement('div');
       toast.id = 'alma-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
       toast.style.cssText = `
         position: fixed;
         bottom: 24px;
@@ -113,7 +118,7 @@ class SistemaGamificacion {
         border: 1px solid rgba(255, 181, 71, 0.35);
         color: #f1f2f6;
         padding: 10px 16px;
-        border-radius: 4px;
+        border-radius: 6px;
         font-family: 'JetBrains Mono', monospace;
         font-size: 0.78rem;
         box-shadow: 0 10px 25px rgba(0,0,0,0.7);
@@ -141,14 +146,14 @@ class SistemaGamificacion {
     const info = this.obtenerNivel();
     const badge = document.getElementById('navXpDisplay');
     if (badge) {
-      badge.innerHTML = `<span class="status-dot status-dot-amber"></span> <span>XP: ${this.xp} &bull; NIVEL ${info.nivel}</span>`;
+      badge.innerHTML = `<span class="status-dot status-dot-amber"></span> <span>XP: ${this.xp} &bull; NIVEL ${info.nivel} (${info.rango})</span>`;
     }
   }
 
   verificarNivel() {
-    if (this.xp >= 100) this.desbloquearLogro('primer_paso', 'Inicialización', '100 XP en el laboratorio');
-    if (this.xp >= 300) this.desbloquearLogro('ingeniero', 'Ingeniería Nominal', 'Nivel 2 alcanzado');
-    if (this.xp >= 600) this.desbloquearLogro('experto_memoria', 'Control de Heap/Stack', 'Dominio de asignación de memoria');
+    if (this.xp >= 100) this.desbloquearLogro('primer_paso', 'Inicialización');
+    if (this.xp >= 300) this.desbloquearLogro('ingeniero', 'Ingeniería Nominal');
+    if (this.xp >= 600) this.desbloquearLogro('experto_memoria', 'Control de Heap/Stack');
   }
 }
 
@@ -227,14 +232,18 @@ class JuegoMemoria {
           <div class="tech-badge tech-badge-amber" style="margin-bottom: 1rem;">VERIFICACIÓN COMPLETADA</div>
           <h3 style="font-size: 1.4rem; margin-bottom: 0.75rem; color: #fff;">Protocolo de Memoria Validado</h3>
           <p style="margin-bottom: 1.5rem; max-width: 600px; margin-left: auto; margin-right: auto;">Ha superado las pruebas de predicción de direccionamiento en Pila y Montículo para los tipos <code>estructura</code> y <code>modelo</code>.</p>
-          <button class="btn-primary" onclick="window.juegoMemoria.iniciar()">Reiniciar Inspección</button>
+          <button type="button" class="btn-primary" onclick="window.juegoMemoria.iniciar()">Reiniciar Inspección</button>
         </div>
       `;
-      window.gamificacion.desbloquearLogro('maestro_memoria', 'Dominio de Memoria', 'Inspección completada con éxito');
+      window.gamificacion.desbloquearLogro('maestro_memoria', 'Dominio de Memoria');
       return;
     }
 
     const p = this.preguntas[this.indicePregunta];
+    const codigoHtml = typeof window.resaltarAlma === 'function'
+      ? window.resaltarAlma(p.codigo)
+      : this.escaparHtml(p.codigo);
+
     contenedor.innerHTML = `
       <div class="memory-game-layout">
         <div>
@@ -243,23 +252,23 @@ class JuegoMemoria {
               CASO ${this.indicePregunta + 1} DE ${this.preguntas.length} &bull; ${p.tipo.toUpperCase()}
             </span>
           </div>
-          <pre class="code-pre" style="border-radius: 6px;"><code>${this.escaparHtml(p.codigo)}</code></pre>
+          <pre class="code-pre" style="border-radius: 6px; border: 1px solid var(--border-subtle);"><code>${codigoHtml}</code></pre>
           <div class="quiz-options-list">
             ${p.opciones.map((op, idx) => `
-              <button class="quiz-option-btn" onclick="window.juegoMemoria.responder(${idx})">
+              <button type="button" class="quiz-option-btn" onclick="window.juegoMemoria.responder(${idx})">
                 <span style="font-family: var(--font-mono); color: var(--text-dim); margin-right: 8px;">[0${idx + 1}]</span>
                 ${this.escaparHtml(op)}
               </button>
             `).join('')}
           </div>
-          <div id="memoryFeedback" style="margin-top: 15px; font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.5;"></div>
+          <div id="memoryFeedback" aria-live="polite" style="margin-top: 15px; font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.5;"></div>
         </div>
 
         <div class="memory-viz">
           <div class="memory-lane-title">Estado de Pila (Stack) y Montículo (Heap)</div>
           <div class="memory-lane">
             <div class="memory-cells-container">
-              ${p.stack.map(s => `
+              ${p.stack.map((s) => `
                 <div class="memory-cell">
                   <div class="memory-cell-label">${s.nombre}</div>
                   <div class="memory-cell-val">${s.valor}</div>
@@ -268,7 +277,7 @@ class JuegoMemoria {
               `).join('')}
             </div>
           </div>
-          <div class="doc-callout" style="font-size: 0.82rem; margin-top: 1.5rem;">
+          <div class="doc-callout" style="font-size: 0.84rem; margin-top: 1.5rem;">
             <strong>Principio de Diseño:</strong> Las estructuras operan bajo aislamiento de copia; los modelos operan bajo semántica de puntero compartido.
           </div>
         </div>
@@ -279,9 +288,9 @@ class JuegoMemoria {
   responder(idx) {
     const p = this.preguntas[this.indicePregunta];
     const feedback = document.getElementById('memoryFeedback');
-    const botones = document.querySelectorAll('.quiz-option-btn');
+    const botones = document.querySelectorAll('#memoryGameContenido .quiz-option-btn');
 
-    botones.forEach(b => b.disabled = true);
+    botones.forEach((b) => { b.disabled = true; });
 
     if (idx === p.correcta) {
       botones[idx].classList.add('correct');
@@ -304,7 +313,7 @@ class JuegoMemoria {
   }
 
   escaparHtml(s) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 }
 
@@ -316,93 +325,93 @@ class JuegoCazaBugs {
     this.nivel = 0;
     this.niveles = [
       {
-        titulo: "Caso 01: Delimitación de Ámbito Abierta",
+        titulo: 'Caso 01: Delimitación de Ámbito Abierta',
         lineas: [
-          "funcion calcular_doble(x: entero) -> entero",
-          "    resultado = x * 2",
-          "    retornar resultado",
-          "// Fin de bloque no declarado"
+          'funcion calcular_doble(x: entero) -> entero',
+          '    resultado = x * 2',
+          '    retornar resultado',
+          '// Fin de bloque no declarado'
         ],
         lineaBug: 3,
         opciones: [
           "Insertar 'fin' para delimitar el cierre de la función",
           "Modificar signatura a 'x: decimal'",
-          "Añadir punto y coma al final de x * 2",
+          'Añadir punto y coma al final de x * 2',
           "Utilizar instrucción 'return'"
         ],
         correcta: 0,
         explicacion: "En Alma todos los bloques indentados (funcion, si, mientras, para, estructura, modelo) requieren la palabra de cierre explícita 'fin'."
       },
       {
-        titulo: "Caso 02: Mutación de Símbolo Inmutable",
+        titulo: 'Caso 02: Mutación de Símbolo Inmutable',
         lineas: [
-          "fijo VELOCIDAD_LUZ = 300000",
-          "factor = 2",
-          "VELOCIDAD_LUZ = 600000",
-          "imprimir(VELOCIDAD_LUZ)"
+          'fijo VELOCIDAD_LUZ = 300000',
+          'factor = 2',
+          'VELOCIDAD_LUZ = 600000',
+          'imprimir(VELOCIDAD_LUZ)'
         ],
         lineaBug: 2,
         opciones: [
           "Las constantes 'fijo' son de solo lectura y no admiten reasignación",
-          "El identificador debe escribirse en minúsculas",
-          "La función imprimir no acepta tipos numéricos",
+          'El identificador debe escribirse en minúsculas',
+          'La función imprimir no acepta tipos numéricos',
           "Falta declarar el tipo con 'fijo: entero'"
         ],
         correcta: 0,
         explicacion: "El término 'fijo' define una constante inmutable evaluada estáticamente por el compilador."
       },
       {
-        titulo: "Caso 03: Función Intrínseca No Correspondiente",
+        titulo: 'Caso 03: Función Intrínseca No Correspondiente',
         lineas: [
-          "registros = [10, 20, 30]",
-          "registros.append(40)",
-          "imprimir(longitud(registros))",
-          "imprimir(registros[0])"
+          'registros = [10, 20, 30]',
+          'registros.append(40)',
+          'imprimir(longitud(registros))',
+          'imprimir(registros[0])'
         ],
         lineaBug: 1,
         opciones: [
           "Reemplazar por 'agregar(registros, 40)'",
-          "Reducir tamaño de lista por exceder capacidad fija",
-          "Indexar a partir de base 1",
-          "Declarar tipo explícito de colección"
+          'Reducir tamaño de lista por exceder capacidad fija',
+          'Indexar a partir de base 1',
+          'Declarar tipo explícito de colección'
         ],
         correcta: 0,
         explicacion: "La librería estándar utiliza nombres canónicos en español: 'agregar(lista, elemento)' y 'longitud(lista)'."
       },
       {
-        titulo: "Caso 04: Asignación Incompatible de Tipo Anotado",
+        titulo: 'Caso 04: Asignación Incompatible de Tipo Anotado',
         lineas: [
-          "puerto: entero = 8080",
-          "protocolo: texto = \"HTTPS\"",
-          "puerto = \"3000\"",
-          "imprimir(puerto)"
+          'puerto: entero = 8080',
+          'protocolo: texto = "HTTPS"',
+          'puerto = "3000"',
+          'imprimir(puerto)'
         ],
         lineaBug: 2,
         opciones: [
           "No se puede asignar un valor 'texto' a una variable tipada como 'entero'",
           "Falta anteponer la palabra reservada 'fijo'",
           "El puerto debe declararse como 'decimal'",
-          "En Alma las comillas dobles no son válidas para texto"
+          'En Alma las comillas dobles no son válidas para texto'
         ],
         correcta: 0,
         explicacion: "El analizador de tipos gradual detecta incompatibilidad cuando una variable con anotación 'entero' recibe un literal 'texto'."
       },
       {
-        titulo: "Caso 05: Omisión del Receptor 'yo' en Método",
+        titulo: "Caso 05: Uso del Receptor 'yo' en Método",
         lineas: [
-          "modelo Contador",
-          "    total: entero",
-          "    funcion resetear()",
-          "        yo.total = 0",
-          "    fin",
-          "fin"
+          'modelo Contador',
+          '    total: entero',
+          '    funcion resetear()',
+          '        yo.total = 0',
+          '    fin',
+          'fin'
         ],
         lineaBug: 3,
         opciones: [
           "La asignación es válida con o sin 'yo', pero 'total = 0' es la forma preferida",
           "Los métodos solo pueden escribirse dentro de 'estructura'",
           "Falta declarar el retorno con '-> vacio'",
-          "No se pueden modificar campos dentro de métodos"
+          'No se pueden modificar campos dentro de métodos'
         ],
         correcta: 0,
         explicacion: "En Alma 'yo' es el receptor explícito opcional y 'total' es el self implícito; ambos son válidos en modelos."
@@ -425,10 +434,10 @@ class JuegoCazaBugs {
           <div class="tech-badge tech-badge-amber" style="margin-bottom: 1rem;">AUDITORÍA SUPERADA</div>
           <h3 style="font-size: 1.4rem; margin-bottom: 0.75rem; color: #fff;">Diagnósticos de Compilador Superados</h3>
           <p style="margin-bottom: 1.5rem; max-width: 600px; margin-left: auto; margin-right: auto;">Todos los defectos sintácticos y semánticos fueron aislados y corregidos satisfactoriamente.</p>
-          <button class="btn-primary" onclick="window.juegoCazaBugs.iniciar()">Reiniciar Auditoría</button>
+          <button type="button" class="btn-primary" onclick="window.juegoCazaBugs.iniciar()">Reiniciar Auditoría</button>
         </div>
       `;
-      window.gamificacion.desbloquearLogro('cazador_bugs', 'Analista de AST', 'Completó los casos de depuración');
+      window.gamificacion.desbloquearLogro('cazador_bugs', 'Analista de AST');
       return;
     }
 
@@ -439,16 +448,16 @@ class JuegoCazaBugs {
           <span style="font-family: var(--font-mono); font-size: 0.85rem; color: #fff; font-weight: 600;">${n.titulo}</span>
           <span class="tech-badge tech-badge-amber">CASO ${this.nivel + 1} DE ${this.niveles.length}</span>
         </div>
-        <p style="margin-bottom: 1rem; font-size: 0.88rem; color: var(--text-muted);">
+        <p style="margin-bottom: 1rem; font-size: 0.9rem; color: var(--text-muted);">
           Seleccione la línea que incumple las especificaciones de compilación de Alma:
         </p>
 
         <div class="bug-code-display">
           ${n.lineas.map((l, idx) => `
-            <div class="bug-code-line" id="bugLine-${idx}" onclick="window.juegoCazaBugs.seleccionarLinea(${idx})">
+            <button type="button" class="bug-code-line" id="bugLine-${idx}" onclick="window.juegoCazaBugs.seleccionarLinea(${idx})">
               <span class="line-num">${idx + 1}</span>
               <span class="line-content">${this.escaparHtml(l)}</span>
-            </div>
+            </button>
           `).join('')}
         </div>
 
@@ -458,20 +467,20 @@ class JuegoCazaBugs {
           </div>
           <div class="quiz-options-list">
             ${n.opciones.map((op, idx) => `
-              <button class="quiz-option-btn" onclick="window.juegoCazaBugs.resolver(${idx})">
+              <button type="button" class="quiz-option-btn" onclick="window.juegoCazaBugs.resolver(${idx})">
                 <span style="font-family: var(--font-mono); color: var(--text-dim); margin-right: 8px;">[0${idx + 1}]</span>
                 ${this.escaparHtml(op)}
               </button>
             `).join('')}
           </div>
         </div>
-        <div id="cazaBugsFeedback" style="margin-top: 15px; font-family: var(--font-mono); font-size: 0.85rem;"></div>
+        <div id="cazaBugsFeedback" aria-live="polite" style="margin-top: 15px; font-family: var(--font-mono); font-size: 0.85rem;"></div>
       </div>
     `;
   }
 
   seleccionarLinea(idx) {
-    document.querySelectorAll('.bug-code-line').forEach(el => el.classList.remove('selected'));
+    document.querySelectorAll('.bug-code-line').forEach((el) => el.classList.remove('selected'));
     const n = this.niveles[this.nivel];
     const feedback = document.getElementById('cazaBugsFeedback');
     const panelOpciones = document.getElementById('cazaBugsOpciones');
@@ -495,7 +504,7 @@ class JuegoCazaBugs {
     const feedback = document.getElementById('cazaBugsFeedback');
     const botones = document.querySelectorAll('#cazaBugsOpciones .quiz-option-btn');
 
-    botones.forEach(b => b.disabled = true);
+    botones.forEach((b) => { b.disabled = true; });
 
     if (idx === n.correcta) {
       botones[idx].classList.add('correct');
@@ -518,19 +527,102 @@ class JuegoCazaBugs {
   }
 
   escaparHtml(s) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 }
 
 /* ==========================================================================
-   JUEGO 3: NAVEGACIÓN AUTÓNOMA (CANVAS 2D)
+   JUEGO 3: NAVEGACIÓN AUTÓNOMA (CANVAS 2D + PRELUDIO ALMA SOBRE WASM)
    ========================================================================== */
+const PRELUDIO_LABERINTO_ALMA = `modelo __EstadoDron
+    x: entero
+    y: entero
+    dir: entero
+    choco: logico
+    pasos: entero
+fin
+
+__dron = __EstadoDron(1, 1, 1, falso, 0)
+
+funcion __dron_es_obstaculo(nx: entero, ny: entero) -> logico
+    si nx < 0 || nx >= 10 || ny < 0 || ny >= 10
+        retornar verdadero
+    fin
+    si (nx == 3 && ny >= 1 && ny <= 3) || (nx == 5 && ny >= 4 && ny <= 6) || (ny == 4 && (nx == 1 || nx == 2))
+        retornar verdadero
+    fin
+    retornar falso
+fin
+
+funcion hay_obstaculo() -> logico
+    nx = __dron.x
+    ny = __dron.y
+    si __dron.dir == 0
+        ny = ny - 1
+    sino si __dron.dir == 1
+        nx = nx + 1
+    sino si __dron.dir == 2
+        ny = ny + 1
+    sino
+        nx = nx - 1
+    fin
+    retornar __dron_es_obstaculo(nx, ny)
+fin
+
+funcion no_meta() -> logico
+    si __dron.choco || __dron.pasos >= 200
+        retornar falso
+    fin
+    retornar !(__dron.x == 7 && __dron.y == 7)
+fin
+
+funcion avanzar()
+    si !(__dron.choco || __dron.pasos >= 200)
+        __dron.pasos = __dron.pasos + 1
+        imprimir("__CMD__:avanzar")
+        nx = __dron.x
+        ny = __dron.y
+        si __dron.dir == 0
+            ny = ny - 1
+        sino si __dron.dir == 1
+            nx = nx + 1
+        sino si __dron.dir == 2
+            ny = ny + 1
+        sino
+            nx = nx - 1
+        fin
+        si __dron_es_obstaculo(nx, ny)
+            __dron.choco = verdadero
+        sino
+            __dron.x = nx
+            __dron.y = ny
+        fin
+    fin
+fin
+
+funcion girar_derecha()
+    si !(__dron.choco || __dron.pasos >= 200)
+        __dron.pasos = __dron.pasos + 1
+        imprimir("__CMD__:girar_der")
+        __dron.dir = (__dron.dir + 1) % 4
+    fin
+fin
+
+funcion girar_izquierda()
+    si !(__dron.choco || __dron.pasos >= 200)
+        __dron.pasos = __dron.pasos + 1
+        imprimir("__CMD__:girar_izq")
+        __dron.dir = (__dron.dir + 3) % 4
+    fin
+fin
+`;
+
 class JuegoLaberinto {
   constructor() {
     this.canvas = null;
     this.ctx = null;
     this.tamanoCelda = 42;
-    this.dron = { x: 1, y: 1, dir: 1 }; // 0: Norte, 1: Este, 2: Sur, 3: Oeste
+    this.dron = { x: 1, y: 1, dir: 1 };
     this.meta = { x: 7, y: 7 };
     this.obstaculos = [
       { x: 3, y: 1 }, { x: 3, y: 2 }, { x: 3, y: 3 },
@@ -539,6 +631,7 @@ class JuegoLaberinto {
     ];
     this.animando = false;
     this.acciones = [];
+    this.preludio = PRELUDIO_LABERINTO_ALMA;
   }
 
   iniciar() {
@@ -555,7 +648,7 @@ class JuegoLaberinto {
     this.acciones = [];
     this.dibujar();
     const status = document.getElementById('mazeStatus');
-    if (status) status.innerHTML = '[TELEMETRÍA]: Posición nominal (X: 01, Y: 01, DIR: 90°). Listo para ejecutar trayectoria.';
+    if (status) status.textContent = '[TELEMETRÍA]: Posición nominal (X: 01, Y: 01, DIR: 90°). Listo para ejecutar trayectoria.';
   }
 
   dibujar() {
@@ -564,8 +657,7 @@ class JuegoLaberinto {
     const h = this.canvas.height;
     this.ctx.clearRect(0, 0, w, h);
 
-    // Cuadrícula de radar
-    this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+    this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
     this.ctx.lineWidth = 1;
     for (let x = 0; x <= w; x += this.tamanoCelda) {
       this.ctx.beginPath();
@@ -580,7 +672,6 @@ class JuegoLaberinto {
       this.ctx.stroke();
     }
 
-    // Dibujar obstáculos (Puntos de colisión)
     this.ctx.fillStyle = '#ef4444';
     for (const obs of this.obstaculos) {
       this.ctx.beginPath();
@@ -593,7 +684,6 @@ class JuegoLaberinto {
       this.ctx.fill();
     }
 
-    // Dibujar Coordenada Objetivo
     this.ctx.fillStyle = '#FFB547';
     this.ctx.beginPath();
     const cx = this.meta.x * this.tamanoCelda + this.tamanoCelda / 2;
@@ -601,7 +691,6 @@ class JuegoLaberinto {
     this.ctx.arc(cx, cy, this.tamanoCelda / 3.5, 0, Math.PI * 2);
     this.ctx.fill();
 
-    // Dibujar Rover / Dron
     const dx = this.dron.x * this.tamanoCelda + this.tamanoCelda / 2;
     const dy = this.dron.y * this.tamanoCelda + this.tamanoCelda / 2;
     this.ctx.save();
@@ -618,56 +707,55 @@ class JuegoLaberinto {
     this.ctx.restore();
   }
 
-  ejecutarCodigo() {
+  async ejecutarCodigo() {
     if (this.animando) return;
     this.reiniciarDron();
 
     const editor = document.getElementById('mazeCodeEditor');
-    if (!editor) return;
-    const codigo = editor.value;
-
-    const interprete = new InterpreteAlma();
-    this.acciones = [];
-
-    interprete.registrarGancho('avanzar', () => {
-      this.acciones.push({ tipo: 'avanzar' });
-    });
-    interprete.registrarGancho('girar_derecha', () => {
-      this.acciones.push({ tipo: 'girar_der' });
-    });
-    interprete.registrarGancho('girar_izquierda', () => {
-      this.acciones.push({ tipo: 'girar_izq' });
-    });
-    interprete.registrarGancho('hay_obstaculo', () => {
-      return this.simularHayObstaculo();
-    });
-    interprete.registrarGancho('no_meta', () => {
-      return !(this.dron.x === this.meta.x && this.dron.y === this.meta.y);
-    });
-
-    const res = interprete.ejecutar(codigo);
     const status = document.getElementById('mazeStatus');
+    if (!editor || !status) return;
 
-    if (!res.exito) {
-      status.innerHTML = `<span style="color: var(--status-error);">[ERROR DE EVALUACIÓN]: ${res.error}</span>`;
+    if (!window.motorAlma) {
+      status.innerHTML = '<span style="color: var(--status-error);">[ERROR]: Motor WebAssembly no disponible.</span>';
+      return;
+    }
+
+    status.textContent = '[TELEMETRÍA]: Evaluando algoritmo en motor/alma.wasm...';
+    const offsetLineas = this.preludio.split('\n').length - 1;
+    const codigoCompleto = `${this.preludio}${editor.value}\n`;
+
+    const res = await window.motorAlma.ejecutar(codigoCompleto, { limitePasos: 150000 });
+
+    if (!res.ok) {
+      const lineaAjustada = res.linea > offsetLineas ? res.linea - offsetLineas : res.linea;
+      const ubicacion = lineaAjustada > 0 ? ` (línea ${lineaAjustada}:${res.columna || 1})` : '';
+      status.innerHTML = `<span style="color: var(--status-error);">[ERROR DE EVALUACIÓN${ubicacion}]: ${this.escaparHtml(res.error || 'Error desconocido')}</span>`;
       window.gamificacion.audio.error();
       return;
     }
+
+    const comandosValidos = new Set(['avanzar', 'girar_der', 'girar_izq']);
+    this.acciones = String(res.salida || '')
+      .split(/\r?\n/)
+      .filter((linea) => linea.startsWith('__CMD__:'))
+      .map((linea) => linea.slice(8).trim())
+      .filter((tipo) => comandosValidos.has(tipo))
+      .map((tipo) => ({ tipo }));
 
     this.animando = true;
     this.reproducirSiguienteAccion();
   }
 
   reproducirSiguienteAccion() {
+    const status = document.getElementById('mazeStatus');
     if (this.acciones.length === 0) {
       this.animando = false;
-      const status = document.getElementById('mazeStatus');
       if (this.dron.x === this.meta.x && this.dron.y === this.meta.y) {
-        status.innerHTML = `<span style="color: var(--status-success);">[OBJETIVO ALCANZADO]: Coordenadas (07, 07) verificadas con éxito.</span>`;
+        if (status) status.innerHTML = '<span style="color: var(--status-success);">[OBJETIVO ALCANZADO]: Coordenadas (07, 07) verificadas con éxito.</span>';
         window.gamificacion.sumarXP(50, 'Navegación completada');
-        window.gamificacion.desbloquearLogro('navegante_espacial', 'Navegación Autónoma', 'Llegó a la coordenada objetivo');
-      } else {
-        status.innerHTML = `<span style="color: var(--status-warning);">[DETENIDO]: Secuencia terminada sin alcanzar el punto objetivo.</span>`;
+        window.gamificacion.desbloquearLogro('navegante_espacial', 'Navegación Autónoma');
+      } else if (status) {
+        status.innerHTML = '<span style="color: var(--status-warning);">[DETENIDO]: Secuencia terminada sin alcanzar el punto objetivo.</span>';
       }
       return;
     }
@@ -678,11 +766,11 @@ class JuegoLaberinto {
       const nx = this.dron.x + deltas[this.dron.dir].x;
       const ny = this.dron.y + deltas[this.dron.dir].y;
 
-      const colision = this.obstaculos.some(o => o.x === nx && o.y === ny) || nx < 0 || nx >= 10 || ny < 0 || ny >= 10;
+      const colision = this.obstaculos.some((o) => o.x === nx && o.y === ny) || nx < 0 || nx >= 10 || ny < 0 || ny >= 10;
       if (colision) {
         this.animando = false;
         window.gamificacion.audio.error();
-        document.getElementById('mazeStatus').innerHTML = `<span style="color: var(--status-error);">[COLISIÓN DETECTADA]: Impacto en sector (${nx}, ${ny}). Trayectoria abortada.</span>`;
+        if (status) status.innerHTML = `<span style="color: var(--status-error);">[COLISIÓN DETECTADA]: Impacto en sector (${nx}, ${ny}). Trayectoria abortada.</span>`;
         return;
       }
       this.dron.x = nx;
@@ -700,35 +788,33 @@ class JuegoLaberinto {
     setTimeout(() => this.reproducirSiguienteAccion(), 170);
   }
 
-  simularHayObstaculo() {
-    const deltas = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
-    const nx = this.dron.x + deltas[this.dron.dir].x;
-    const ny = this.dron.y + deltas[this.dron.dir].y;
-    return this.obstaculos.some(o => o.x === nx && o.y === ny) || nx < 0 || nx >= 10 || ny < 0 || ny >= 10;
+  escaparHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 }
 
 /* ==========================================================================
-   JUEGO 4: LABORATORIO TDD (DESAFÍOS ALGORÍTMICOS DIRIGIDOS POR PRUEBAS)
+   JUEGO 4: LABORATORIO TDD (EJECUCIÓN REAL EN motor/alma.wasm)
    ========================================================================== */
 class JuegoTDD {
   constructor() {
     this.desafioIndex = 0;
+    this.ejecutando = false;
     this.desafios = [
       {
-        id: "inversion",
-        titulo: "Desafío TDD 01: Inversor de Cadenas",
-        descripcion: "Implementa 'invertir(cadena: texto) -> texto' para retornar los caracteres en orden inverso.",
-        codigoInicial: `funcion invertir(cadena: texto) -> texto\n    resultado = ""\n    long = longitud(cadena)\n    i = long - 1\n    mientras i >= 0\n        resultado = resultado + cadena[i]\n        i = i - 1\n    fin\n    retornar resultado\nfin`,
+        id: 'inversion',
+        titulo: 'Desafío TDD 01: Inversor de Palabras',
+        descripcion: "Implementa 'invertir_palabras(frase: texto) -> texto' para invertir el orden de las palabras separadas por espacio usando el módulo estándar cadena.",
+        codigoInicial: `importar cadena\n\nfuncion invertir_palabras(frase: texto) -> texto\n    partes = cadena.dividir(frase, " ")\n    resultado = []\n    i = longitud(partes) - 1\n    mientras i >= 0\n        agregar(resultado, partes[i])\n        i = i - 1\n    fin\n    retornar cadena.unir(resultado, " ")\nfin`,
         tests: [
-          { expr: 'invertir("alma")', esperado: 'amla' },
-          { expr: 'invertir("radar")', esperado: 'radar' },
-          { expr: 'invertir("x86_64")', esperado: '46_68x' }
+          { expr: 'invertir_palabras("hola mundo alma")', esperado: 'alma mundo hola' },
+          { expr: 'invertir_palabras("valor y referencia")', esperado: 'referencia y valor' },
+          { expr: 'invertir_palabras("alma")', esperado: 'alma' }
         ]
       },
       {
-        id: "primo",
-        titulo: "Desafío TDD 02: Verificador de Números Primos",
+        id: 'primo',
+        titulo: 'Desafío TDD 02: Verificador de Números Primos',
         descripcion: "Implementa 'es_primo(n: entero) -> logico' retornando verdadero si n > 1 y no tiene divisores propios.",
         codigoInicial: `funcion es_primo(n: entero) -> logico\n    si n <= 1\n        retornar falso\n    fin\n    div = 2\n    mientras div * div <= n\n        si n % div == 0\n            retornar falso\n        fin\n        div = div + 1\n    fin\n    retornar verdadero\nfin`,
         tests: [
@@ -738,10 +824,10 @@ class JuegoTDD {
         ]
       },
       {
-        id: "maximo",
-        titulo: "Desafío TDD 03: Búsqueda de Valor Máximo",
-        descripcion: "Implementa 'maximo_lista(l: lista) -> entero' para localizar el valor más alto en una lista.",
-        codigoInicial: `funcion maximo_lista(l: lista) -> entero\n    mayor = l[0]\n    para elem en l\n        si elem > mayor\n            mayor = elem\n        fin\n    fin\n    retornar mayor\nfin`,
+        id: 'maximo',
+        titulo: 'Desafío TDD 03: Búsqueda de Valor Máximo',
+        descripcion: "Implementa 'maximo_lista(numeros) -> entero' para localizar el valor más alto en una lista.",
+        codigoInicial: `funcion maximo_lista(numeros) -> entero\n    mayor = numeros[0]\n    para elem en numeros\n        si elem > mayor\n            mayor = elem\n        fin\n    fin\n    retornar mayor\nfin`,
         tests: [
           { expr: 'maximo_lista([4, 18, 9, 2])', esperado: 18 },
           { expr: 'maximo_lista([100, 250, 50])', esperado: 250 },
@@ -761,20 +847,20 @@ class JuegoTDD {
     const d = this.desafios[this.desafioIndex];
 
     cont.innerHTML = `
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+      <div class="lab-split-grid">
         <div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
             <span style="font-family: var(--font-mono); font-weight: 600; color: #fff;">${d.titulo}</span>
             <span class="tech-badge tech-badge-violet">CASO ${this.desafioIndex + 1} DE ${this.desafios.length}</span>
           </div>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1rem;">${d.descripcion}</p>
-          <textarea id="tddCodeEditor" class="editor-textarea" style="height: 250px; border-radius: 6px; border: 1px solid var(--border-subtle);" spellcheck="false">${d.codigoInicial}</textarea>
-          <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
-            <button class="btn-primary" onclick="window.juegoTDD.ejecutarTests()">
-              <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">${d.descripcion}</p>
+          <textarea id="tddCodeEditor" class="lab-code-textarea" spellcheck="false" aria-label="Editor de código para el desafío TDD">${d.codigoInicial}</textarea>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem;">
+            <button type="button" id="btnRunTDD" class="btn-primary" onclick="window.juegoTDD.ejecutarTests()">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
               <span>Ejecutar Aserciones TDD</span>
             </button>
-            <button class="btn-secondary" onclick="window.juegoTDD.siguienteDesafio()">
+            <button type="button" class="btn-secondary" onclick="window.juegoTDD.siguienteDesafio()">
               <span>Siguiente Caso</span>
             </button>
           </div>
@@ -782,17 +868,17 @@ class JuegoTDD {
 
         <div style="background: var(--code-bg); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 1.25rem;">
           <div style="font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; color: var(--text-dim); margin-bottom: 1rem;">
-            Telemetría de Pruebas Unitarias
+            Telemetría de Pruebas Unitarias (motor/alma.wasm)
           </div>
           <div id="tddMatrix" style="display: flex; flex-direction: column; gap: 0.65rem;">
-            ${d.tests.map(t => `
-              <div style="background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 0.65rem 0.85rem; font-family: var(--font-mono); font-size: 0.82rem; display: flex; justify-content: space-between;">
-                <span>${t.expr}</span>
+            ${d.tests.map((t) => `
+              <div style="background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 0.65rem 0.85rem; font-family: var(--font-mono); font-size: 0.82rem; display: flex; justify-content: space-between; gap: 0.75rem;">
+                <span>${this.escaparHtml(t.expr)}</span>
                 <span style="color: var(--text-dim);">[PENDIENTE]</span>
               </div>
             `).join('')}
           </div>
-          <div id="tddStatus" style="margin-top: 1.25rem; font-family: var(--font-mono); font-size: 0.85rem;"></div>
+          <div id="tddStatus" aria-live="polite" style="margin-top: 1.25rem; font-family: var(--font-mono); font-size: 0.85rem;"></div>
         </div>
       </div>
     `;
@@ -803,32 +889,48 @@ class JuegoTDD {
     this.renderizar();
   }
 
-  ejecutarTests() {
+  async ejecutarTests() {
+    if (this.ejecutando) return;
     const editor = document.getElementById('tddCodeEditor');
-    if (!editor) return;
-    const d = this.desafios[this.desafioIndex];
     const matrix = document.getElementById('tddMatrix');
     const status = document.getElementById('tddStatus');
-    const interp = new InterpreteAlma();
+    const btn = document.getElementById('btnRunTDD');
+    if (!editor || !matrix || !status) return;
 
+    if (!window.motorAlma) {
+      status.innerHTML = '<span style="color: var(--status-error);">[ERROR]: Motor WebAssembly no disponible.</span>';
+      return;
+    }
+
+    this.ejecutando = true;
+    if (btn) btn.disabled = true;
+    status.textContent = '[EJECUTANDO]: Evaluando casos de prueba en motor/alma.wasm...';
+
+    const d = this.desafios[this.desafioIndex];
     let aprobados = 0;
-    const lineas = d.tests.map(t => {
-      const probe = `${editor.value}\nfuncion principal()\n    imprimir(${t.expr})\nfin`;
-      const res = interp.ejecutar(probe);
-      const salida = res.exito ? res.salida.trim() : null;
+    const lineas = [];
+
+    for (const t of d.tests) {
+      const probe = `${editor.value}\n\nfuncion principal()\n    imprimir(${t.expr})\nfin\n`;
+      const res = await window.motorAlma.ejecutar(probe, { limitePasos: 200000 });
+      const salida = res.ok ? res.salida.trim() : null;
       const esp = String(t.esperado === true ? 'verdadero' : (t.esperado === false ? 'falso' : t.esperado));
-      const ok = salida === esp;
+      const ok = res.ok && salida === esp;
       if (ok) aprobados++;
 
-      return `
-        <div style="background: var(--bg-surface-elevated); border: 1px solid ${ok ? 'var(--status-success)' : 'var(--status-error)'}; border-radius: 4px; padding: 0.65rem 0.85rem; font-family: var(--font-mono); font-size: 0.82rem; display: flex; justify-content: space-between;">
-          <span>${t.expr}</span>
-          <span style="color: ${ok ? 'var(--status-success)' : 'var(--status-error)'}; font-weight: bold;">
-            ${ok ? '[PASÓ]' : `[FALLÓ: ${salida ?? 'error'}]`}
-          </span>
+      const detalle = ok
+        ? '[PASÓ]'
+        : (res.ok
+          ? `[FALLÓ: ${this.escaparHtml(salida)}]`
+          : `[ERROR: ${this.escaparHtml(res.error || 'fallo')}]`);
+
+      lineas.push(`
+        <div style="background: var(--bg-surface-elevated); border: 1px solid ${ok ? 'var(--status-success)' : 'var(--status-error)'}; border-radius: 4px; padding: 0.65rem 0.85rem; font-family: var(--font-mono); font-size: 0.82rem; display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+          <span>${this.escaparHtml(t.expr)}</span>
+          <span style="color: ${ok ? 'var(--status-success)' : 'var(--status-error)'}; font-weight: bold;">${detalle}</span>
         </div>
-      `;
-    });
+      `);
+    }
 
     matrix.innerHTML = lineas.join('');
 
@@ -839,6 +941,13 @@ class JuegoTDD {
       status.innerHTML = `<span style="color: var(--status-error);">[SUITE FALLIDA]: ${aprobados}/${d.tests.length} aserciones correctas.</span>`;
       window.gamificacion.audio.error();
     }
+
+    this.ejecutando = false;
+    if (btn) btn.disabled = false;
+  }
+
+  escaparHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 }
 
@@ -850,32 +959,32 @@ class JuegoCPU {
     this.casoActual = 0;
     this.casos = [
       {
-        titulo: "Operación Aritmética con Escalar",
-        codigoAlma: "funcion calcular(a: entero) -> entero\n    retornar a * 4 + 10\nfin\n\n// Argumento: a = 5 en RCX",
+        titulo: 'Operación Aritmética con Escalar',
+        codigoAlma: 'funcion calcular(a: entero) -> entero\n    retornar a * 4 + 10\nfin\n\n// Argumento: a = 5 en RCX',
         instrucciones: [
-          "MOV RAX, RCX       ; RAX = 5",
-          "SHL RAX, 2         ; RAX = 5 * 4 = 20",
-          "ADD RAX, 10        ; RAX = 20 + 10 = 30",
-          "RET                ; Retorno en RAX"
+          'MOV RAX, RCX       ; RAX = 5',
+          'SHL RAX, 2         ; RAX = 5 * 4 = 20',
+          'ADD RAX, 10        ; RAX = 20 + 10 = 30',
+          'RET                ; Retorno en RAX'
         ],
-        pregunta: "¿Cuál es el valor final en el registro acumulador RAX?",
-        opciones: ["30 (0x0000001E)", "20 (0x00000014)", "50 (0x00000032)", "10 (0x0000000A)"],
+        pregunta: '¿Cuál es el valor final en el registro acumulador RAX?',
+        opciones: ['30 (0x0000001E)', '20 (0x00000014)', '50 (0x00000032)', '10 (0x0000000A)'],
         correcta: 0,
-        explicacion: "El compilador emite un desplazamiento a la izquierda (SHL 2) que equivale a multiplicar por 4, y luego añade el literal 10."
+        explicacion: 'El compilador emite un desplazamiento a la izquierda (SHL 2) que equivale a multiplicar por 4, y luego añade el literal 10.'
       },
       {
-        titulo: "Acceso a Estructura en Marco de Pila (Stack)",
-        codigoAlma: "estructura Punto\n    x: entero\n    y: entero\nfin\n\np = Punto(15, 25)",
+        titulo: 'Acceso a Estructura en Marco de Pila (Stack)',
+        codigoAlma: 'estructura Punto\n    x: entero\n    y: entero\nfin\n\np = Punto(15, 25)',
         instrucciones: [
-          "SUB RSP, 16        ; Reserva 16 bytes en la pila",
-          "MOV [RBP-16], 15   ; Campo p.x (offset -16)",
-          "MOV [RBP-8], 25    ; Campo p.y (offset -8)",
-          "MOV RAX, [RBP-8]   ; Cargar p.y en RAX"
+          'SUB RSP, 16        ; Reserva 16 bytes en la pila',
+          'MOV [RBP-16], 15   ; Campo p.x (offset -16)',
+          'MOV [RBP-8], 25    ; Campo p.y (offset -8)',
+          'MOV RAX, [RBP-8]   ; Cargar p.y en RAX'
         ],
         pregunta: "¿Qué valor queda cargado en RAX tras la instrucción 'MOV RAX, [RBP-8]'?",
-        opciones: ["25 (0x00000019)", "15 (0x0000000F)", "40 (0x00000028)", "0 (0x00000000)"],
+        opciones: ['25 (0x00000019)', '15 (0x0000000F)', '40 (0x00000028)', '0 (0x00000000)'],
         correcta: 0,
-        explicacion: "En la pila x86-64, los campos contiguos de 64 bits ocupan offsets de 8 bytes. [RBP-8] contiene el segundo campo (p.y = 25)."
+        explicacion: 'En la pila x86-64, los campos contiguos de 64 bits ocupan offsets de 8 bytes. [RBP-8] contiene el segundo campo (p.y = 25).'
       }
     ];
   }
@@ -888,18 +997,21 @@ class JuegoCPU {
     const cont = document.getElementById('cpuGameContenido');
     if (!cont) return;
     const c = this.casos[this.casoActual];
+    const codigoHtml = typeof window.resaltarAlma === 'function'
+      ? window.resaltarAlma(c.codigoAlma)
+      : c.codigoAlma;
 
     cont.innerHTML = `
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+      <div class="lab-split-grid">
         <div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
             <span style="font-family: var(--font-mono); font-weight: 600; color: #fff;">${c.titulo}</span>
             <span class="tech-badge tech-badge-amber">SIMULADOR x86_64</span>
           </div>
           <div class="memory-lane-title">Código Fuente Alma</div>
-          <pre class="code-pre" style="margin-bottom: 1rem; border-radius: 4px;"><code>${c.codigoAlma}</code></pre>
+          <pre class="code-pre" style="margin-bottom: 1rem; border-radius: 6px; border: 1px solid var(--border-subtle);"><code>${codigoHtml}</code></pre>
           <div class="memory-lane-title">Instrucciones de Máquina Emitidas</div>
-          <pre class="code-pre" style="border-radius: 4px; background: #040306; color: #67e8f9;"><code>${c.instrucciones.join('\n')}</code></pre>
+          <pre class="code-pre" style="border-radius: 6px; border: 1px solid var(--border-subtle); background: #040306; color: #67e8f9;"><code>${c.instrucciones.join('\n')}</code></pre>
         </div>
 
         <div>
@@ -911,18 +1023,18 @@ class JuegoCPU {
             <div class="memory-cell"><div class="memory-cell-label">RBP (Base Pointer)</div><div class="memory-cell-val">0x7FFC0900</div></div>
           </div>
 
-          <div style="font-family: var(--font-mono); font-size: 0.82rem; color: #fff; margin-bottom: 0.75rem;">
+          <div style="font-family: var(--font-mono); font-size: 0.85rem; color: #fff; margin-bottom: 0.75rem;">
             ${c.pregunta}
           </div>
           <div class="quiz-options-list">
             ${c.opciones.map((op, idx) => `
-              <button class="quiz-option-btn" onclick="window.juegoCPU.responder(${idx})">
+              <button type="button" class="quiz-option-btn" onclick="window.juegoCPU.responder(${idx})">
                 <span style="font-family: var(--font-mono); color: var(--text-dim); margin-right: 8px;">[0${idx + 1}]</span>
                 ${op}
               </button>
             `).join('')}
           </div>
-          <div id="cpuFeedback" style="margin-top: 15px; font-family: var(--font-mono); font-size: 0.85rem;"></div>
+          <div id="cpuFeedback" aria-live="polite" style="margin-top: 15px; font-family: var(--font-mono); font-size: 0.85rem;"></div>
         </div>
       </div>
     `;
@@ -932,7 +1044,7 @@ class JuegoCPU {
     const c = this.casos[this.casoActual];
     const fb = document.getElementById('cpuFeedback');
     const btns = document.querySelectorAll('#cpuGameContenido .quiz-option-btn');
-    btns.forEach(b => b.disabled = true);
+    btns.forEach((b) => { b.disabled = true; });
 
     if (idx === c.correcta) {
       btns[idx].classList.add('correct');

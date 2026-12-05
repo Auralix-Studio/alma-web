@@ -9,8 +9,9 @@
 (function (global) {
   const PALABRAS_CLAVE = new Set([
     'funcion', 'estructura', 'modelo', 'si', 'sino', 'mientras', 'para', 'en', 'fin',
-    'retornar', 'fijo', 'intentar', 'capturar', 'lanzar', 'importar', 'desde',
-    'asincrona', 'esperar', 'hilo', 'yo', 'verdadero', 'falso', 'nulo', 'no'
+    'retornar', 'romper', 'continuar', 'fijo', 'intentar', 'capturar', 'lanzar',
+    'importar', 'exportar', 'desde', 'asincrona', 'esperar', 'hilo', 'yo',
+    'verdadero', 'falso', 'nulo', 'no'
   ]);
   const TIPOS = new Set(['entero', 'decimal', 'texto', 'logico', 'lista', 'diccionario']);
 

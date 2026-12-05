@@ -17,4 +17,4 @@ del lenguaje (`marca/`) y se copian aquí solo en SVG.
 ## Despliegue
 
 `.github/workflows/pages.yml` prueba cada push y PR y publica `main` en GitHub Pages
-(solo `index.html`, `css/`, `js/` y `assets/`).
+(solo las páginas `.html`, `css/`, `js/`, `assets/`, `motor/`, `sitemap.xml` y `robots.txt`).

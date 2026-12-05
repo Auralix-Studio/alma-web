@@ -1,111 +1,119 @@
 /**
- * ALMA — Gestor de Documentación y Búsqueda en Vivo
+ * ALMA — Gestor de Documentación (docs.html)
+ *
+ * - Índice lateral con anclas reales (#intro, #instalacion, ...)
+ * - Búsqueda en vivo sobre títulos y contenido de las 17 secciones
+ * - Seguimiento de sección activa al desplazarse (IntersectionObserver)
+ * - Resaltado de sintaxis de bloques Alma
  */
 
-class GestorDocumentacion {
-  constructor() {
-    this.articulos = [];
-    this.iniciar();
+(function () {
+  'use strict';
+
+  const enlaces = Array.from(document.querySelectorAll('.docs-menu-item[href^="#"]'));
+  const articulos = Array.from(document.querySelectorAll('.doc-article[id]'));
+  const buscador = document.getElementById('docsSearchInput');
+  const estadoVacio = document.getElementById('docsEmptyState');
+
+  function marcarActivo(id) {
+    enlaces.forEach((enlace) => {
+      const coincide = enlace.getAttribute('href') === `#${id}`;
+      enlace.classList.toggle('active', coincide);
+      if (coincide) enlace.setAttribute('aria-current', 'location');
+      else enlace.removeAttribute('aria-current');
+    });
   }
 
-  iniciar() {
-    this.configurarNavegacionSidebar();
-    this.configurarBuscador();
-    this.configurarBotonesCopiar();
-    this.resaltarSintaxisEnDocs();
+  function configurarScrollSpy() {
+    if (!articulos.length || typeof IntersectionObserver === 'undefined') return;
+
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        const visibles = entradas
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visibles.length > 0) {
+          marcarActivo(visibles[0].target.id);
+        }
+      },
+      { rootMargin: '-18% 0px -70% 0px', threshold: 0 }
+    );
+
+    articulos.forEach((art) => observador.observe(art));
   }
 
-  configurarNavegacionSidebar() {
-    const items = document.querySelectorAll('.docs-menu-item');
-    items.forEach(item => {
-      item.addEventListener('click', () => {
-        const docId = item.getAttribute('data-doc');
-        this.mostrarArticulo(docId);
+  function configurarBuscador() {
+    if (!buscador) return;
+
+    const indiceTexto = new Map(
+      articulos.map((art) => [art.id, art.textContent.toLowerCase()])
+    );
+    const grupos = Array.from(document.querySelectorAll('.docs-menu-group'));
+
+    buscador.addEventListener('input', (evento) => {
+      const termino = evento.target.value.toLowerCase().trim();
+      let coincidencias = 0;
+
+      enlaces.forEach((enlace) => {
+        const id = enlace.getAttribute('href').slice(1);
+        const textoTitulo = enlace.textContent.toLowerCase();
+        const textoSeccion = indiceTexto.get(id) || '';
+        const coincide = !termino || textoTitulo.includes(termino) || textoSeccion.includes(termino);
+        const item = enlace.closest('li');
+        if (item) item.hidden = !coincide;
+        if (coincide) coincidencias++;
       });
-    });
-  }
 
-  mostrarArticulo(docId) {
-    // Actualizar sidebar
-    document.querySelectorAll('.docs-menu-item').forEach(el => {
-      el.classList.toggle('active', el.getAttribute('data-doc') === docId);
-    });
-
-    // Mostrar contenido
-    document.querySelectorAll('.doc-article').forEach(art => {
-      const visible = art.id === `doc-${docId}`;
-      art.classList.toggle('active', visible);
-      if (visible && window.motorMovimiento) window.motorMovimiento.revelarArticulo(art);
-    });
-
-    // Scroll arriba en el panel de lectura
-    const panel = document.querySelector('.docs-content');
-    if (panel) panel.scrollTop = 0;
-  }
-
-  configurarBuscador() {
-    const input = document.getElementById('docsSearchInput');
-    if (!input) return;
-
-    input.addEventListener('input', (e) => {
-      const termino = e.target.value.toLowerCase().trim();
-      const items = document.querySelectorAll('.docs-menu-item');
-
-      items.forEach(item => {
-        const texto = item.textContent.toLowerCase();
-        const coincide = texto.includes(termino);
-        item.style.display = coincide ? 'block' : 'none';
+      grupos.forEach((grupo) => {
+        const tieneVisibles = grupo.querySelector('li:not([hidden])') !== null;
+        grupo.hidden = !tieneVisibles;
       });
 
-      // Si hay término y el activo se oculta, seleccionar el primero visible
-      if (termino) {
-        const primerVisible = Array.from(items).find(i => i.style.display !== 'none');
-        if (primerVisible) {
-          const docId = primerVisible.getAttribute('data-doc');
-          this.mostrarArticulo(docId);
+      if (estadoVacio) {
+        estadoVacio.hidden = coincidencias > 0;
+      }
+    });
+
+    buscador.addEventListener('keydown', (evento) => {
+      if (evento.key !== 'Enter') return;
+      const primero = enlaces.find((e) => {
+        const item = e.closest('li');
+        return item && !item.hidden;
+      });
+      if (primero) {
+        evento.preventDefault();
+        const id = primero.getAttribute('href').slice(1);
+        const objetivo = document.getElementById(id);
+        if (objetivo) {
+          objetivo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          history.replaceState(null, '', `#${id}`);
+          marcarActivo(id);
         }
       }
     });
   }
 
-  configurarBotonesCopiar() {
-    document.addEventListener('click', (e) => {
-      if (e.target.matches('.btn-copy') || e.target.closest('.btn-copy')) {
-        const btn = e.target.matches('.btn-copy') ? e.target : e.target.closest('.btn-copy');
-        const targetId = btn.getAttribute('data-copy-target');
-        const targetEl = document.getElementById(targetId);
-        if (targetEl) {
-          const texto = targetEl.textContent || targetEl.innerText;
-          navigator.clipboard.writeText(texto.trim()).then(() => {
-            const original = btn.innerHTML;
-            btn.innerHTML = '<span>COPIADO</span>';
-            btn.style.borderColor = 'var(--status-success)';
-            btn.style.color = 'var(--status-success)';
-            setTimeout(() => {
-              btn.innerHTML = original;
-              btn.style.borderColor = '';
-              btn.style.color = '';
-            }, 1800);
-          });
-        }
-      }
+  function resaltarBloques() {
+    if (typeof window.resaltarAlma !== 'function') return;
+    document.querySelectorAll('pre code.language-alma').forEach((bloque) => {
+      if (bloque.dataset.resaltado === '1') return;
+      bloque.innerHTML = window.resaltarAlma(bloque.textContent);
+      bloque.dataset.resaltado = '1';
     });
   }
 
-  resaltarSintaxisEnDocs() {
-    const bloques = document.querySelectorAll('pre code.language-alma, pre.code-pre code');
-    bloques.forEach(bloque => {
-      const html = this.resaltarCodigoAlma(bloque.textContent);
-      // data-lineas: cada línea queda en su propio span para poder señalarla (diagramas de memoria).
-      bloque.innerHTML = bloque.hasAttribute('data-lineas')
-        ? html.split('\n').map(l => `<span class="linea">${l}</span>`).join('\n')
-        : html;
-    });
+  window.addEventListener('hashchange', () => {
+    const id = window.location.hash.slice(1);
+    if (id) marcarActivo(id);
+  });
+
+  if (window.location.hash) {
+    marcarActivo(window.location.hash.slice(1));
+  } else if (articulos.length) {
+    marcarActivo(articulos[0].id);
   }
 
-  resaltarCodigoAlma(codigo) {
-    return window.resaltarAlma(codigo);
-  }
-}
-
-window.gestorDocs = new GestorDocumentacion();
+  resaltarBloques();
+  configurarScrollSpy();
+  configurarBuscador();
+})();

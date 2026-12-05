@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cómo funciona Alma — Del código fuente al ejecutable x86-64</title>
+  <meta name="description" content="Recorrido animado con salida real del compilador de Alma: análisis léxico, árbol sintáctico (AST), representación intermedia (IR), código máquina PE x86-64 y semántica de memoria.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:title" content="Cómo funciona el compilador de Alma">
+  <meta property="og:description" content="Sigue tres líneas de Alma desde los tokens hasta los bytes x86-64 y observa cómo funcionan estructura (valor) y modelo (referencia) en memoria.">
+  <meta property="og:image" content="https://auralix-studio.github.io/alma-web/assets/marca/alma-logo.svg">
+  <meta property="og:url" content="https://auralix-studio.github.io/alma-web/como-funciona.html">
+  <link rel="canonical" href="https://auralix-studio.github.io/alma-web/como-funciona.html">
+  <link rel="icon" type="image/svg+xml" href="assets/marca/alma-icono-app.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/movimiento.css">
+  <script>
+    /* Decide el modo de movimiento antes de pintar, respetando prefers-reduced-motion.
+       Si GSAP no llega en 2,5 s, se vuelve al modo estático y todo queda visible. */
+    (function () {
+      var raiz = document.documentElement, pref = null;
+      try { pref = localStorage.getItem('alma-movimiento'); } catch (e) {}
+      if (pref === 'reducido' || (pref !== 'completo' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      raiz.classList.add('mov');
+      setTimeout(function () { if (!window.gsap) raiz.classList.remove('mov'); }, 2500);
+    })();
+  </script>
+</head>
+<body>
+  <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
+
+  <header class="header-nav">
+    <div class="nav-container">
+      <a href="index.html" class="brand-link">
+        <img src="assets/marca/alma-logo-oscuro.svg" alt="Logo de Alma" class="brand-logo-img" width="28" height="28">
+        <span>Alma</span>
+        <span class="brand-telemetry">
+          <span class="status-dot status-dot-active" aria-hidden="true"></span>
+          <span>v0.1 &bull; x86_64</span>
+        </span>
+      </a>
+
+      <nav class="nav-main" aria-label="Navegación principal">
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link">Inicio</a></li>
+          <li><a href="docs.html" class="nav-link">Documentación</a></li>
+          <li><a href="playground.html" class="nav-link">Playground</a></li>
+          <li><a href="como-funciona.html" class="nav-link active" aria-current="page">Cómo funciona</a></li>
+          <li><a href="instalar.html" class="nav-link">Instalar</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-right-actions">
+        <button type="button" class="btn-movimiento" id="btnMovimiento" aria-pressed="false" title="Activar o reducir las animaciones">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c2.5-5 5-5 7.5 0s5 5 7.5 0 3.5-3.5 5-2"></path></svg>
+          <span class="btn-movimiento-texto">Movimiento</span>
+        </button>
+        <a href="https://github.com/Auralix-Studio/alma" target="_blank" rel="noopener noreferrer" class="btn-github">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"></path></svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+    <div class="progreso-scroll" aria-hidden="true"><span id="progresoScroll"></span></div>
+  </header>
+
+  <main id="contenido-principal" class="page-main">
+    <div class="page-header">
+      <div class="section-label">
+        <span>Arquitectura interna</span>
+      </div>
+      <h1>Cómo funciona Alma</h1>
+      <p>
+        Inspecciona la cadena de compilación completa con salida real del compilador y el contrato de memoria entre <code>estructura</code> y <code>modelo</code>.
+      </p>
+    </div>
+
+    <section class="architecture-schematic" data-foco aria-label="Resumen de la cadena de compilación">
+      <div class="schematic-header">
+        <span>Cadena de Compilación de Alma</span>
+        <span>ESTRUCTURA DE SUB-SISTEMAS</span>
+      </div>
+
+      <div class="pipeline-flow">
+        <span class="pipeline-pulso" aria-hidden="true"></span>
+        <a class="pipeline-node" href="#cadena" data-etapa="1">
+          <div class="pipeline-node-left">
+            <span class="pipeline-node-index">01</span>
+            <div>
+              <div class="pipeline-node-name">Léxico y Sintaxis (AST)</div>
+              <div class="pipeline-node-desc">Regla del off-side, tokens Unicode y posiciones ast.Pos</div>
+            </div>
+          </div>
+          <span class="tech-badge tech-badge-violet">ZIG 0.16</span>
+        </a>
+
+        <div class="pipeline-connector" aria-hidden="true"></div>
+
+        <a class="pipeline-node" href="#cadena" data-etapa="2">
+          <div class="pipeline-node-left">
+            <span class="pipeline-node-index">02</span>
+            <div>
+              <div class="pipeline-node-name">Análisis Semántico</div>
+              <div class="pipeline-node-desc">Tipado gradual, resolución de ámbitos y constantes fijo</div>
+            </div>
+          </div>
+          <span class="tech-badge tech-badge-violet">ESTÁTICO</span>
+        </a>
+
+        <div class="pipeline-connector" aria-hidden="true"></div>
+
+        <a class="pipeline-node" href="#cadena" data-etapa="3">
+          <div class="pipeline-node-left">
+            <span class="pipeline-node-index">03</span>
+            <div>
+              <div class="pipeline-node-name">Representación Intermedia (IR)</div>
+              <div class="pipeline-node-desc">Instrucciones linealizadas sobre registros virtuales</div>
+            </div>
+          </div>
+          <span class="tech-badge tech-badge-amber">IR PROPIO</span>
+        </a>
+
+        <div class="pipeline-connector" aria-hidden="true"></div>
+
+        <a class="pipeline-node" href="#cadena" data-etapa="4">
+          <div class="pipeline-node-left">
+            <span class="pipeline-node-index">04</span>
+            <div>
+              <div class="pipeline-node-name">Generación PE/COFF x86-64</div>
+              <div class="pipeline-node-desc">Emisión binaria directa de código máquina sin enlazador externo</div>
+            </div>
+          </div>
+          <span class="tech-badge tech-badge-amber">NATIVO DIRECTO</span>
+        </a>
+      </div>
+      <p class="schematic-pie">Pulsa una etapa para saltar directamente a sus datos reales abajo</p>
+    </section>
+
+    <!-- 01: Del código a la máquina -->
+    <section class="cadena" id="cadena" aria-labelledby="cadenaTitulo">
+      <header class="seccion-cabecera" data-revelar>
+        <span class="seccion-num">01</span>
+        <div>
+          <h2 class="section-title" id="cadenaTitulo">Del código a la máquina</h2>
+          <p class="section-subtitle">
+            Sigue tres líneas de Alma por el compilador, desde el texto hasta los bytes que ejecuta el procesador. Todo lo que aparece es salida real de <code>alma</code>, no una ilustración.
+          </p>
+        </div>
+      </header>
+      <div class="cadena-escenario" id="cadenaEscenario">
+        <ol class="cadena-riel" id="cadenaRiel" aria-label="Etapas del compilador"></ol>
+        <div class="cadena-lienzo" id="cadenaLienzo"></div>
+      </div>
+    </section>
+
+    <!-- 02: Valor frente a Referencia -->
+    <section class="memory-comparison-section" id="valor-referencia" aria-labelledby="memoriaTitulo">
+      <header class="seccion-cabecera" data-revelar>
+        <span class="seccion-num">02</span>
+        <div>
+          <h2 class="section-title" id="memoriaTitulo">Valor frente a Referencia</h2>
+          <p class="section-subtitle">
+            Eliminación de efectos secundarios imprevistos mediante contratos semánticos explícitos en el diseño del tipo. Observa qué ocurre en memoria, línea a línea:
+          </p>
+        </div>
+      </header>
+
+      <div class="comparison-grid">
+        <div class="code-spec-card" data-revelar data-foco>
+          <div class="code-spec-header">
+            <span>estructura &bull; Semántica por Valor</span>
+            <span class="tech-badge tech-badge-violet">COPIA POR VALOR</span>
+          </div>
+          <pre class="code-pre"><code class="language-alma" data-lineas>estructura Vector3D
+    x: decimal
+    y: decimal
+    z: decimal
+fin
+
+funcion principal()
+    a = Vector3D(1.0, 2.0, 3.0)
+    b = a            // 'estructura' se copia (valor)
+    b.x = 99.0
+    imprimir(a.x)    // 1.0  — 'a' permanece invariante
+fin</code></pre>
+          <div class="mem-diagrama" data-mem="valor">
+            <svg class="mem-svg" viewBox="0 0 320 150" role="img" aria-labelledby="memValorTitulo">
+              <title id="memValorTitulo">a y b son dos copias independientes: cambiar b.x no cambia a.x</title>
+              <text class="mem-rotulo" x="16" y="16">variables</text>
+              <g class="mem-caja" data-caja="a">
+                <rect x="16" y="28" width="124" height="104" rx="8"/>
+                <text class="mem-cab" x="28" y="50">a &middot; Vector3D</text>
+                <text class="mem-campo" x="28" y="78">x</text><text class="mem-valor" x="128" y="78" text-anchor="end" data-campo="a.x">1.0</text>
+                <text class="mem-campo" x="28" y="100">y</text><text class="mem-valor" x="128" y="100" text-anchor="end">2.0</text>
+                <text class="mem-campo" x="28" y="122">z</text><text class="mem-valor" x="128" y="122" text-anchor="end">3.0</text>
+              </g>
+              <g class="mem-copia" data-copia>
+                <path d="M144 80 H176" />
+                <path d="M170 75 L176 80 L170 85" />
+                <text class="mem-rotulo" x="160" y="70" text-anchor="middle">copia</text>
+              </g>
+              <g class="mem-caja" data-caja="b">
+                <rect x="180" y="28" width="124" height="104" rx="8"/>
+                <text class="mem-cab" x="192" y="50">b &middot; Vector3D</text>
+                <text class="mem-campo" x="192" y="78">x</text><text class="mem-valor mem-valor-cambio" x="292" y="78" text-anchor="end" data-campo="b.x">99.0</text>
+                <text class="mem-campo" x="192" y="100">y</text><text class="mem-valor" x="292" y="100" text-anchor="end">2.0</text>
+                <text class="mem-campo" x="192" y="122">z</text><text class="mem-valor" x="292" y="122" text-anchor="end">3.0</text>
+              </g>
+            </svg>
+            <div class="mem-pie">
+              <span class="mem-salida"><code>imprimir(a.x)</code> <strong data-salida>1.0</strong></span>
+              <button type="button" class="mem-repetir">Repetir</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-spec-card" data-revelar data-foco>
+          <div class="code-spec-header">
+            <span>modelo &bull; Semántica por Referencia</span>
+            <span class="tech-badge tech-badge-amber">REFERENCIA COMPARTIDA</span>
+          </div>
+          <pre class="code-pre"><code class="language-alma" data-lineas>modelo Contador
+    total: entero
+
+    funcion incrementar()
+        total = total + 1
+    fin
+fin
+
+funcion principal()
+    c = Contador(0)
+    d = c            // 'modelo' comparte la misma instancia
+    d.incrementar()
+    imprimir(c.total)  // 1  — 'c' refleja la mutación
+fin</code></pre>
+          <div class="mem-diagrama" data-mem="referencia">
+            <svg class="mem-svg" viewBox="0 0 320 150" role="img" aria-labelledby="memRefTitulo">
+              <title id="memRefTitulo">c y d apuntan a la misma instancia de Contador: incrementar desde d también cambia c.total</title>
+              <text class="mem-rotulo" x="16" y="16">variables</text>
+              <text class="mem-rotulo" x="180" y="16">instancia</text>
+              <g class="mem-var" data-var="c"><rect x="16" y="34" width="60" height="34" rx="6"/><text x="46" y="56" text-anchor="middle">c</text></g>
+              <g class="mem-var" data-var="d"><rect x="16" y="92" width="60" height="34" rx="6"/><text x="46" y="114" text-anchor="middle">d</text></g>
+              <path class="mem-flecha" data-flecha="c" d="M76 51 C128 51 128 80 176 80"/>
+              <path class="mem-flecha" data-flecha="d" d="M76 109 C128 109 128 80 176 80"/>
+              <g class="mem-caja mem-caja-instancia" data-caja="instancia">
+                <rect x="180" y="40" width="124" height="80" rx="8"/>
+                <text class="mem-cab" x="192" y="62">Contador</text>
+                <text class="mem-campo" x="192" y="98">total</text><text class="mem-valor mem-valor-cambio" x="292" y="98" text-anchor="end" data-campo="total">1</text>
+              </g>
+              <circle class="mem-puerto" cx="178" cy="80" r="4"/>
+            </svg>
+            <div class="mem-pie">
+              <span class="mem-salida"><code>imprimir(c.total)</code> <strong data-salida>1</strong></span>
+              <button type="button" class="mem-repetir">Repetir</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="docs-practice-banner">
+      <div>
+        <h3>Continúa explorando</h3>
+        <p>Prueba estos ejemplos directamente en el motor WebAssembly o lee el detalle técnico de la IR y el emisor PE32+.</p>
+      </div>
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <a href="playground.html?ejemplo=memoria" class="btn-primary">Probar en Playground</a>
+        <a href="docs.html#ir-pe" class="btn-secondary">Especificación IR y PE</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-content">
+      <div>
+        <div class="footer-brand">
+          <img src="assets/marca/alma-logo-oscuro.svg" alt="Logo de Alma" width="20" height="20">
+          <strong>Alma</strong>
+        </div>
+        <p class="footer-meta">
+          Lenguaje de programación en español &bull; Ecosistema Auralix &bull; Licencia MIT
+        </p>
+      </div>
+
+      <nav aria-label="Enlaces del pie de página">
+        <ul class="footer-links">
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="docs.html">Documentación</a></li>
+          <li><a href="playground.html">Playground</a></li>
+          <li><a href="como-funciona.html">Cómo funciona</a></li>
+          <li><a href="instalar.html">Instalar</a></li>
+          <li><a href="laboratorio.html">Laboratorio</a></li>
+          <li><a href="https://github.com/Auralix-Studio/alma/releases" target="_blank" rel="noopener noreferrer">Releases</a></li>
+          <li><a href="https://github.com/Auralix-Studio/alma" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+
+  <script defer src="js/resaltado.js"></script>
+  <script defer src="js/app.js"></script>
+  <script defer src="js/cadena-datos.js"></script>
+  <script defer src="js/cadena.js"></script>
+  <!-- GSAP 3.13.0 con verificación de integridad (SRI). Si no carga, la página queda completa y legible sin animación. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" integrity="sha384-HOvlOYPIs/zjoIkWUGXkVmXsjr8GuZLV+Q+rcPwmJOVZVpvTSXQChiN4t9Euv9Vc" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" integrity="sha384-P8VzCVnT9NBUkMrpcIZrJbA7EBjJvh/fJS6PmP+4nLIM284DtsImIv8D0fFjIkeh" crossorigin="anonymous"></script>
+  <script defer src="js/movimiento.js"></script>
+</body>
+</html>

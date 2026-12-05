@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Documentación — Especificación y guía de Alma</title>
+  <meta name="description" content="Documentación técnica de Alma: instalación, gramática formal EBNF, tipado gradual, estructura frente a modelo, manejo de errores, librería estándar y compilador.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:title" content="Documentación oficial de Alma">
+  <meta property="og:description" content="Referencia completa del lenguaje de programación Alma en español: sintaxis, tipos, memoria, biblioteca estándar y compilación.">
+  <meta property="og:image" content="https://auralix-studio.github.io/alma-web/assets/marca/alma-logo.svg">
+  <meta property="og:url" content="https://auralix-studio.github.io/alma-web/docs.html">
+  <link rel="canonical" href="https://auralix-studio.github.io/alma-web/docs.html">
+  <link rel="icon" type="image/svg+xml" href="assets/marca/alma-icono-app.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
+
+  <header class="header-nav">
+    <div class="nav-container">
+      <a href="index.html" class="brand-link">
+        <img src="assets/marca/alma-logo-oscuro.svg" alt="Logo de Alma" class="brand-logo-img" width="28" height="28">
+        <span>Alma</span>
+        <span class="brand-telemetry">
+          <span class="status-dot status-dot-active" aria-hidden="true"></span>
+          <span>v0.1 &bull; x86_64</span>
+        </span>
+      </a>
+
+      <nav class="nav-main" aria-label="Navegación principal">
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link">Inicio</a></li>
+          <li><a href="docs.html" class="nav-link active" aria-current="page">Documentación</a></li>
+          <li><a href="playground.html" class="nav-link">Playground</a></li>
+          <li><a href="como-funciona.html" class="nav-link">Cómo funciona</a></li>
+          <li><a href="instalar.html" class="nav-link">Instalar</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-right-actions">
+        <a href="https://github.com/Auralix-Studio/alma" target="_blank" rel="noopener noreferrer" class="btn-github">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"></path></svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido-principal" class="page-main">
+    <div class="page-header">
+      <div class="section-label">
+        <span>Especificación técnica</span>
+      </div>
+      <h1>Documentación de Alma</h1>
+      <p>
+        Referencia de sintaxis, semántica de memoria, biblioteca estándar y herramientas del compilador. Cada sección cuenta con un enlace compartible.
+      </p>
+    </div>
+
+    <div class="docs-layout">
+      <aside class="docs-sidebar" aria-label="Índice de la documentación">
+        <div class="search-input-wrapper">
+          <svg class="icon icon-sm search-input-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <label for="docsSearchInput" class="sr-only">Buscar en la documentación</label>
+          <input type="search" id="docsSearchInput" class="docs-search-box" placeholder="Buscar concepto o símbolo...">
+        </div>
+
+        <nav aria-label="Secciones de la documentación">
+          <div class="docs-menu-group">
+            <div class="docs-menu-title">Arquitectura y Configuración</div>
+            <ul class="docs-menu-list">
+              <li><a class="docs-menu-item active" href="#intro">Introducción y Filosofía</a></li>
+              <li><a class="docs-menu-item" href="#instalacion">Instalación y CLI</a></li>
+              <li><a class="docs-menu-item" href="#primer-programa">Punto de Entrada y Estructura</a></li>
+            </ul>
+          </div>
+
+          <div class="docs-menu-group">
+            <div class="docs-menu-title">Especificación del Lenguaje</div>
+            <ul class="docs-menu-list">
+              <li><a class="docs-menu-item" href="#ebnf">Gramática Formal EBNF</a></li>
+              <li><a class="docs-menu-item" href="#tipos">Tipado Gradual y Constantes</a></li>
+              <li><a class="docs-menu-item" href="#control">Estructuras de Control</a></li>
+              <li><a class="docs-menu-item" href="#funciones">Funciones y Recursión</a></li>
+              <li><a class="docs-menu-item" href="#colecciones">Listas y Diccionarios</a></li>
+              <li><a class="docs-menu-item" href="#objetos">Estructura vs. Modelo</a></li>
+              <li><a class="docs-menu-item" href="#metodos">Métodos y Receptor 'yo'</a></li>
+              <li><a class="docs-menu-item" href="#errores">Manejo Estructurado de Errores</a></li>
+              <li><a class="docs-menu-item" href="#concurrencia">Concurrencia y Asincronía</a></li>
+            </ul>
+          </div>
+
+          <div class="docs-menu-group">
+            <div class="docs-menu-title">Subsistemas y Compilador</div>
+            <ul class="docs-menu-list">
+              <li><a class="docs-menu-item" href="#modulos">Módulos y Paquetes</a></li>
+              <li><a class="docs-menu-item" href="#stdlib">Librería Estándar</a></li>
+              <li><a class="docs-menu-item" href="#compilador">Backends Nativo y C</a></li>
+              <li><a class="docs-menu-item" href="#ir-pe">Representación Intermedia (IR)</a></li>
+              <li><a class="docs-menu-item" href="#diagnosticos">Diagnósticos y Errores</a></li>
+            </ul>
+          </div>
+
+          <p id="docsEmptyState" class="docs-empty-state" hidden>Sin coincidencias para esa búsqueda.</p>
+        </nav>
+      </aside>
+
+      <div class="docs-content">
+        <!-- 1. Intro -->
+        <article class="doc-article" id="intro">
+          <header class="doc-article-header">
+            <h2>1. Introducción y Filosofía de Diseño</h2>
+            <a href="#intro" class="doc-anchor-link" aria-label="Enlace a Introducción">#intro</a>
+          </header>
+          <p><strong>Alma</strong> es un lenguaje de programación de sistemas y propósito general concebido en español dentro del ecosistema <strong>Auralix</strong>. Combina legibilidad directa con control explícito sobre la copia de memoria y compilación nativa.</p>
+          <div class="doc-callout">
+            <strong>Regla Sintáctica Fundamental:</strong> Los bloques de código se abren por indentación (espacios, sin tabuladores) y se cierran explícitamente con <code>fin</code>. No existe terminador punto y coma. Los comentarios de línea usan <code>//</code>.
+          </div>
+          <h3>Piso bajo, techo alto</h3>
+          <p>Su curva inicial es directa mediante palabras clave naturales (<code>si</code>, <code>mientras</code>, <code>para</code>, <code>funcion</code>, <code>retornar</code>), mientras ofrece capacidades técnicas claras: distinción entre copia por valor (<code>estructura</code>) y referencia compartida (<code>modelo</code>), análisis semántico gradual y emisión binaria x86-64.</p>
+        </article>
+
+        <!-- 2. Instalación -->
+        <article class="doc-article" id="instalacion">
+          <header class="doc-article-header">
+            <h2>2. Instalación y Herramienta CLI</h2>
+            <a href="#instalacion" class="doc-anchor-link" aria-label="Enlace a Instalación y CLI">#instalacion</a>
+          </header>
+          <p>La herramienta <code>alma</code> se distribuye como binario autocontenido. Puedes consultar la guía completa y descargas en la <a href="instalar.html">página de instalación</a>.</p>
+          <h3>Windows x64 (PowerShell)</h3>
+          <pre class="code-pre"><code>irm https://raw.githubusercontent.com/Auralix-Studio/alma/main/distribucion/instalar.ps1 | iex</code></pre>
+          <h3>Linux x64 / ARM64, macOS y Android (Termux)</h3>
+          <pre class="code-pre"><code>curl -fsSL https://raw.githubusercontent.com/Auralix-Studio/alma/main/distribucion/instalar.sh | sh</code></pre>
+          <h3>Comandos principales de la CLI</h3>
+          <div class="doc-table-wrap">
+            <table class="doc-table">
+              <thead>
+                <tr><th>Comando</th><th>Función</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>alma nuevo &lt;nombre&gt;</code></td><td>Inicializa un proyecto con su manifiesto <code>alma.paquete</code>.</td></tr>
+                <tr><td><code>alma ejecutar &lt;archivo.alma&gt;</code></td><td>Ejecuta el programa en el intérprete oficial (acepta <code>--limite-pasos</code> y <code>--limite-memoria</code>).</td></tr>
+                <tr><td><code>alma compilar &lt;archivo.alma&gt;</code></td><td>Compila a binario nativo (backend C o <code>--backend=propio</code>).</td></tr>
+                <tr><td><code>alma analizar &lt;archivo.alma&gt;</code></td><td>Inspección semántica estática, resolución de nombres y chequeo de tipos anotados.</td></tr>
+                <tr><td><code>alma tokens / alma ast / alma ir</code></td><td>Muestra el flujo de tokens, el árbol sintáctico o la representación intermedia JSON.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <!-- 3. Primer Programa -->
+        <article class="doc-article" id="primer-programa">
+          <header class="doc-article-header">
+            <h2>3. Punto de Entrada y Estructura</h2>
+            <a href="#primer-programa" class="doc-anchor-link" aria-label="Enlace a Punto de Entrada">#primer-programa</a>
+          </header>
+          <p>Si el archivo de entrada define <code>funcion principal()</code>, Alma la ejecuta automáticamente después de evaluar las declaraciones de nivel superior:</p>
+          <pre class="code-pre"><code class="language-alma">funcion principal()
+    imprimir("Inicio de ejecución en Alma")
+    identificador = "Modulo_01"
+    imprimir("Sub-sistema:", identificador)
+fin</code></pre>
+          <p><code>imprimir(a, b)</code> acepta múltiples argumentos y los separa con un espacio. Puedes probar este programa ahora mismo en el <a href="playground.html?ejemplo=hola">Playground</a> o correrlo localmente con <code>alma ejecutar principal.alma</code>.</p>
+        </article>
+
+        <!-- 4. Gramática EBNF -->
+        <article class="doc-article" id="ebnf">
+          <header class="doc-article-header">
+            <h2>4. Gramática Formal EBNF y Precedencia</h2>
+            <a href="#ebnf" class="doc-anchor-link" aria-label="Enlace a Gramática EBNF">#ebnf</a>
+          </header>
+          <p>El parser de Alma es recursivo descendente y consume los tokens de estructura de línea (<code>NL</code>, <code>SANGRIA</code>, <code>DESANGRIA</code>):</p>
+          <pre class="code-pre"><code>programa   = { NL } { sentencia } EOF ;
+bloque     = SANGRIA { NL } { sentencia } DESANGRIA ;
+funcion    = [ "asincrona" ] "funcion" IDENT "(" [ params ] ")" [ "-&gt;" IDENT ] NL bloque "fin" NL ;
+estructura = "estructura" IDENT NL SANGRIA { campo } DESANGRIA "fin" NL ;
+modelo     = "modelo" IDENT NL SANGRIA { campo | funcion } DESANGRIA "fin" NL ;
+si         = "si" expr NL bloque { "sino" "si" expr NL bloque } [ "sino" NL bloque ] "fin" NL ;
+mientras   = "mientras" expr NL bloque "fin" NL ;
+para       = "para" IDENT "en" expr NL bloque "fin" NL ;
+intentar   = "intentar" NL bloque "capturar" "(" IDENT ")" NL bloque "fin" NL ;</code></pre>
+
+          <h3>Tabla de Precedencia y Asociatividad</h3>
+          <div class="doc-table-wrap">
+            <table class="doc-table">
+              <thead>
+                <tr><th>Nivel</th><th>Operador</th><th>Descripción</th><th>Asociatividad</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1 (Mayor)</td><td><code>.</code>, <code>[ ]</code>, <code>( )</code></td><td>Acceso a miembro, indexación, llamada</td><td>Izquierda a derecha</td></tr>
+                <tr><td>2</td><td><code>!</code>, <code>-</code>, <code>esperar</code></td><td>Negación lógica, negación unaria, resolución de promesa</td><td>Derecha a izquierda</td></tr>
+                <tr><td>3</td><td><code>*</code>, <code>/</code>, <code>%</code></td><td>Multiplicación, división (entera trunca hacia cero), módulo</td><td>Izquierda a derecha</td></tr>
+                <tr><td>4</td><td><code>+</code>, <code>-</code></td><td>Suma, concatenación de texto, resta</td><td>Izquierda a derecha</td></tr>
+                <tr><td>5</td><td><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code></td><td>Comparaciones relacionales (exactas entre entero y decimal)</td><td>Izquierda a derecha</td></tr>
+                <tr><td>6</td><td><code>==</code>, <code>!=</code></td><td>Igualdad por valor (datos) o por identidad (<code>modelo</code>)</td><td>Izquierda a derecha</td></tr>
+                <tr><td>7</td><td><code>&amp;&amp;</code></td><td>Conjunción lógica con cortocircuito</td><td>Izquierda a derecha</td></tr>
+                <tr><td>8 (Menor)</td><td><code>||</code></td><td>Disyunción lógica con cortocircuito</td><td>Izquierda a derecha</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <!-- 5. Tipos -->
+        <article class="doc-article" id="tipos">
+          <header class="doc-article-header">
+            <h2>5. Tipado Gradual y Constantes</h2>
+            <a href="#tipos" class="doc-anchor-link" aria-label="Enlace a Tipado Gradual">#tipos</a>
+          </header>
+          <p>Alma permite combinar variables sin anotar con anotaciones estáticas opcionales. Los tipos básicos son <code>entero</code> (i64 comprobado), <code>decimal</code> (binary64), <code>texto</code> (UTF-8), <code>logico</code> (<code>verdadero</code> / <code>falso</code>) y <code>nulo</code>.</p>
+          <pre class="code-pre"><code class="language-alma">nombre = "Auralix"          // inferido como texto
+edad: entero = 24           // entero de 64 bits con comprobación de desbordamiento
+precio: decimal = 99.95     // punto flotante f64
+activo: logico = verdadero  // booleano
+sin_dato = nulo             // valor nulo
+
+// Constante inmutable: reasignarla es error semántico
+fijo LIMITE_BUFFER = 4096</code></pre>
+          <p>Los decimales integrales en notación fija conservan <code>.0</code> al imprimirse o convertirse con <code>texto()</code> (por ejemplo, <code>1.0</code>). Las comparaciones entre <code>entero</code> y <code>decimal</code> evalúan el valor matemático exacto.</p>
+        </article>
+
+        <!-- 6. Control -->
+        <article class="doc-article" id="control">
+          <header class="doc-article-header">
+            <h2>6. Estructuras de Control</h2>
+            <a href="#control" class="doc-anchor-link" aria-label="Enlace a Estructuras de Control">#control</a>
+          </header>
+          <h3>Condicionales</h3>
+          <pre class="code-pre"><code class="language-alma">si umbral >= 90
+    imprimir("Nivel Nominal")
+sino si umbral >= 50
+    imprimir("Nivel Intermedio")
+sino
+    imprimir("Nivel Crítico")
+fin</code></pre>
+          <h3>Bucles</h3>
+          <p>Alma dispone de <code>mientras</code>, <code>para ... en</code> (sobre listas, <code>rango(n)</code> o claves de un diccionario), además de <code>romper</code> y <code>continuar</code>.</p>
+          <pre class="code-pre"><code class="language-alma">i = 0
+mientras i < 5
+    imprimir("Iteración: " + texto(i))
+    i = i + 1
+fin
+
+para item en rango(4)
+    imprimir(item)
+fin</code></pre>
+        </article>
+
+        <!-- 7. Funciones -->
+        <article class="doc-article" id="funciones">
+          <header class="doc-article-header">
+            <h2>7. Funciones y Recursión</h2>
+            <a href="#funciones" class="doc-anchor-link" aria-label="Enlace a Funciones">#funciones</a>
+          </header>
+          <p>Las funciones de nivel superior se registran antes de analizar sus cuerpos, por lo que admiten recursión directa y mutua. Las anotaciones de parámetros y retorno (<code>-&gt; tipo</code>) son opcionales.</p>
+          <pre class="code-pre"><code class="language-alma">funcion calcular_area(base: decimal, altura: decimal) -> decimal
+    retornar (base * altura) / 2.0
+fin
+
+funcion factorial(n: entero) -> entero
+    si n <= 1
+        retornar 1
+    sino
+        retornar n * factorial(n - 1)
+    fin
+fin</code></pre>
+          <p><a href="playground.html?ejemplo=factorial">Probar factorial recursivo en el Playground &rarr;</a></p>
+        </article>
+
+        <!-- 8. Colecciones -->
+        <article class="doc-article" id="colecciones">
+          <header class="doc-article-header">
+            <h2>8. Colecciones: Listas y Diccionarios</h2>
+            <a href="#colecciones" class="doc-anchor-link" aria-label="Enlace a Listas y Diccionarios">#colecciones</a>
+          </header>
+          <p>Las funciones globales <code>agregar</code>, <code>longitud</code>, <code>tiene</code> y <code>claves</code> operan sobre listas y diccionarios. El operador <code>==</code> compara listas y diccionarios por valor.</p>
+          <pre class="code-pre"><code class="language-alma">registros = [10, 20, 30]
+agregar(registros, 40)
+imprimir(registros[0])          // 10
+imprimir(longitud(registros))   // 4
+
+tabla = {"alpha": 1, "beta": 2}
+tabla["gamma"] = 3
+si tiene(tabla, "alpha")
+    imprimir(tabla["alpha"])    // 1
+fin</code></pre>
+          <p><a href="playground.html?ejemplo=colecciones">Probar colecciones en el Playground &rarr;</a></p>
+        </article>
+
+        <!-- 9. Estructura vs Modelo -->
+        <article class="doc-article" id="objetos">
+          <header class="doc-article-header">
+            <h2>9. Estructura (Valor) vs. Modelo (Referencia)</h2>
+            <a href="#objetos" class="doc-anchor-link" aria-label="Enlace a Estructura vs Modelo">#objetos</a>
+          </header>
+          <p>El modelo de memoria de Alma se declara en el propio tipo:</p>
+          <ul>
+            <li><strong><code>estructura</code>:</strong> Semántica por valor. Al asignar o pasar como argumento se copia la instancia de forma independiente; <code>==</code> compara campo por campo.</li>
+            <li><strong><code>modelo</code>:</strong> Semántica por referencia. Las variables comparten la misma instancia mutable; <code>==</code> compara identidad de referencia y admite métodos.</li>
+          </ul>
+          <pre class="code-pre"><code class="language-alma">estructura Punto
+    x: entero
+    y: entero
+fin
+
+modelo Caja
+    valor: entero
+fin
+
+funcion principal()
+    a = Punto(1, 2)
+    b = a
+    b.x = 99
+    imprimir(a.x)       // 1  — copia independiente
+
+    c = Caja(1)
+    d = c
+    d.valor = 99
+    imprimir(c.valor)   // 99 — referencia compartida
+fin</code></pre>
+          <p>Explora el comportamiento línea a línea en <a href="como-funciona.html#valor-referencia">Cómo funciona: Valor frente a Referencia &rarr;</a></p>
+        </article>
+
+        <!-- 10. Métodos -->
+        <article class="doc-article" id="metodos">
+          <header class="doc-article-header">
+            <h2>10. Métodos y Receptor 'yo'</h2>
+            <a href="#metodos" class="doc-anchor-link" aria-label="Enlace a Métodos">#metodos</a>
+          </header>
+          <p>Los <code>modelo</code> pueden declarar métodos con <code>funcion</code>. Dentro de un método, los campos son accesibles de forma directa (receptor implícito) o mediante <code>yo.campo</code> (receptor explícito).</p>
+          <pre class="code-pre"><code class="language-alma">modelo ServidorTCP
+    puerto: entero
+
+    funcion vincular(p: entero)
+        yo.puerto = p
+    fin
+
+    funcion obtener_puerto() -> entero
+        retornar puerto
+    fin
+fin</code></pre>
+        </article>
+
+        <!-- 11. Errores -->
+        <article class="doc-article" id="errores">
+          <header class="doc-article-header">
+            <h2>11. Manejo Estructurado de Errores</h2>
+            <a href="#errores" class="doc-anchor-link" aria-label="Enlace a Manejo de Errores">#errores</a>
+          </header>
+          <p>Usa <code>lanzar error("mensaje")</code> para señalar fallos recuperables e <code>intentar ... capturar (e) ... fin</code> para atraparlos (incluyendo errores del lenguaje como índices fuera de rango o división entre cero). El valor capturado expone <code>e.mensaje</code>.</p>
+          <pre class="code-pre"><code class="language-alma">funcion conectar(socket_id: entero)
+    si socket_id < 0
+        lanzar error("Descriptor de socket inválido.")
+    fin
+fin
+
+funcion principal()
+    intentar
+        conectar(-1)
+    capturar (e)
+        imprimir("Falla capturada: " + e.mensaje)
+    fin
+fin</code></pre>
+          <p><a href="playground.html?ejemplo=errores">Probar manejo de errores en el Playground &rarr;</a></p>
+        </article>
+
+        <!-- 12. Concurrencia -->
+        <article class="doc-article" id="concurrencia">
+          <header class="doc-article-header">
+            <h2>12. Concurrencia y Asincronía</h2>
+            <a href="#concurrencia" class="doc-anchor-link" aria-label="Enlace a Concurrencia">#concurrencia</a>
+          </header>
+          <p>Alma incluye las primitivas <code>asincrona</code>, <code>esperar</code> y <code>hilo</code> para expresar tareas asíncronas y trabajo en segundo plano:</p>
+          <pre class="code-pre"><code class="language-alma">asincrona funcion calcular(n: entero) -> entero
+    retornar n * n
+fin
+
+funcion tarea_segundo_plano()
+    imprimir("Tarea de fondo ejecutada")
+fin
+
+funcion principal()
+    a = calcular(3)
+    b = calcular(4)
+    imprimir("Resultado: " + texto(esperar a + esperar b))
+    hilo tarea_segundo_plano()
+fin</code></pre>
+          <div class="doc-callout">
+            <strong>Modelo de Ejecución Actual:</strong> En el intérprete actual, <code>asincrona</code> devuelve una promesa que <code>esperar</code> resuelve de forma cooperativa y síncrona, y <code>hilo</code> ejecuta la tarea de manera determinista. El paralelismo real con bucle de eventos e hilos del sistema operativo forma parte de la hoja de ruta nativa.
+          </div>
+        </article>
+
+        <!-- 13. Módulos -->
+        <article class="doc-article" id="modulos">
+          <header class="doc-article-header">
+            <h2>13. Módulos y Manifiesto de Paquete</h2>
+            <a href="#modulos" class="doc-anchor-link" aria-label="Enlace a Módulos y Paquetes">#modulos</a>
+          </header>
+          <p>Los proyectos de varios archivos aíslan sus símbolos por unidad. Solo las declaraciones marcadas con <code>exportar</code> son visibles al importar con <code>importar S desde "ruta"</code>:</p>
+          <pre class="code-pre"><code class="language-alma">// En archivo auxiliar (crc.alma)
+exportar funcion calcular_checksum(dato: entero) -> entero
+    retornar dato % 256
+fin
+
+// En archivo consumidor
+importar calcular_checksum desde "./red/crc.alma"</code></pre>
+          <p>Un proyecto formal puede describirse con un archivo <code>alma.paquete</code> (<code>alma paquete info</code> y <code>alma paquete validar</code>).</p>
+        </article>
+
+        <!-- 14. Stdlib -->
+        <article class="doc-article" id="stdlib">
+          <header class="doc-article-header">
+            <h2>14. Librería Estándar</h2>
+            <a href="#stdlib" class="doc-anchor-link" aria-label="Enlace a Librería Estándar">#stdlib</a>
+          </header>
+          <p><strong>Funciones globales siempre disponibles:</strong> <code>imprimir</code>, <code>texto(v)</code>, <code>longitud(x)</code>, <code>rango(n)</code> / <code>rango(a, b)</code>, <code>agregar(lista, v)</code>, <code>claves(dicc)</code>, <code>tiene(dicc, clave)</code> y <code>error(mensaje)</code>.</p>
+          <p>Los módulos estándar se importan con <code>importar &lt;nombre&gt;</code> y se acceden con notación de punto:</p>
+          <div class="doc-table-wrap">
+            <table class="doc-table">
+              <thead>
+                <tr><th>Módulo</th><th>Miembros principales</th><th>Entorno</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>matematicas</code></td><td><code>raiz</code>, <code>potencia</code>, <code>absoluto</code>, <code>piso</code>, <code>techo</code>, <code>redondear</code>, <code>minimo</code>, <code>maximo</code>, <code>aleatorio</code>, <code>PI</code>, <code>E</code></td><td>CLI y WASM</td></tr>
+                <tr><td><code>cadena</code></td><td><code>dividir</code>, <code>unir</code>, <code>reemplazar</code>, <code>mayusculas</code>, <code>minusculas</code>, <code>contiene</code>, <code>recortar</code>, <code>empieza_con</code>, <code>termina_con</code></td><td>CLI y WASM</td></tr>
+                <tr><td><code>json</code></td><td><code>analizar</code>, <code>serializar</code></td><td>CLI y WASM</td></tr>
+                <tr><td><code>sistema</code></td><td><code>leer_archivo</code>, <code>escribir_archivo</code>, <code>existe</code>, <code>salir</code></td><td>Solo CLI</td></tr>
+                <tr><td><code>red</code></td><td><code>obtener</code>, <code>publicar</code>, <code>codificar_url</code> (HTTP/HTTPS con TLS)</td><td>Solo CLI</td></tr>
+                <tr><td><code>bd</code></td><td><code>abrir</code>, <code>ejecutar</code>, <code>consultar</code>, <code>ultimo_id</code>, <code>cerrar</code> (SQLite embebido)</td><td>Solo CLI</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="doc-callout doc-callout-amber">
+            <strong>Motor WebAssembly:</strong> En el <a href="playground.html?ejemplo=stdlib">Playground del navegador</a> están disponibles <code>matematicas</code>, <code>cadena</code> y <code>json</code>. Importar <code>sistema</code>, <code>red</code> o <code>bd</code> devuelve el error «no está disponible en este entorno».
+          </div>
+        </article>
+
+        <!-- 15. Compilador -->
+        <article class="doc-article" id="compilador">
+          <header class="doc-article-header">
+            <h2>15. Backends de Compilación Nativa</h2>
+            <a href="#compilador" class="doc-anchor-link" aria-label="Enlace a Compilador">#compilador</a>
+          </header>
+          <p>Además del intérprete y el destino WebAssembly, Alma incluye dos backends nativos sobre su representación intermedia:</p>
+          <pre class="code-pre"><code>// Backend C predeterminado (usa zig cc para producir un ejecutable autónomo)
+alma compilar archivo.alma -o salida.exe
+
+// Backend PE x86-64 propio (Windows x64, sin compilador ni enlazador externo)
+alma compilar archivo.alma --backend=propio</code></pre>
+          <p>Los backends nativos cubren actualmente el subconjunto escalar (funciones, recursión, enteros, control de flujo y textos); las construcciones no soportadas se diagnostican con claridad sugiriendo <code>alma ejecutar</code>.</p>
+        </article>
+
+        <!-- 16. IR y Backend Propio -->
+        <article class="doc-article" id="ir-pe">
+          <header class="doc-article-header">
+            <h2>16. Representación Intermedia (IR) y Emisión PE x86-64</h2>
+            <a href="#ir-pe" class="doc-anchor-link" aria-label="Enlace a IR y PE">#ir-pe</a>
+          </header>
+          <p>Tras el análisis semántico, Alma transforma el AST en una Representación Intermedia lineal sobre registros virtuales que explicita copias y liberaciones:</p>
+          <pre class="code-pre"><code>alma ir programa.alma</code></pre>
+          <h3>Estructura del Binario PE32+ Generado</h3>
+          <p>El emisor directo en <code>codegen_pe.zig</code> genera ejecutables PE/COFF de Windows de 64 bits reproducibles byte a byte:</p>
+          <ul>
+            <li><strong>IMAGE_DOS_HEADER e IMAGE_NT_HEADERS64:</strong> Cabecera MZ + firma PE para arquitectura AMD64 (<code>0x8664</code>) con soporte ASLR (<code>DYNAMIC_BASE</code>, <code>HIGH_ENTROPY_VA</code>) y <code>UNWIND_INFO</code> en <code>.pdata</code>.</li>
+            <li><strong>Secciones:</strong> <code>.text</code> ejecutable, <code>.rdata</code> de constantes deduplicadas y <code>.data</code> con búfer de salida de 4 KiB.</li>
+            <li><strong>Tabla de Importaciones:</strong> Resuelve únicamente <code>GetStdHandle</code>, <code>WriteFile</code> y <code>ExitProcess</code> de <code>KERNEL32.dll</code> sin depender del SDK de Windows ni MSVC.</li>
+          </ul>
+          <p>Mira la salida real paso a paso en <a href="como-funciona.html#cadena">Cómo funciona: Del código a la máquina &rarr;</a></p>
+        </article>
+
+        <!-- 17. Diagnósticos y Errores -->
+        <article class="doc-article" id="diagnosticos">
+          <header class="doc-article-header">
+            <h2>17. Diagnósticos y Errores</h2>
+            <a href="#diagnosticos" class="doc-anchor-link" aria-label="Enlace a Diagnósticos">#diagnosticos</a>
+          </header>
+          <p>Los analizadores estático y dinámico reportan diagnósticos en formato unificado <code>archivo:línea:columna</code>, con fragmento señalado y sugerencias de nombres cercanos:</p>
+          <div class="doc-table-wrap">
+            <table class="doc-table">
+              <thead>
+                <tr><th>Diagnóstico</th><th>Fase</th><th>Causa Típica</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>variable no definida</code></td><td>Semántica</td><td>Uso de un identificador antes de su asignación inicial.</td></tr>
+                <tr><td><code>discrepancia de aridad</code></td><td>Semántica</td><td>Llamada a función o constructor con distinto número de argumentos.</td></tr>
+                <tr><td><code>reasignación de constante fijo</code></td><td>Semántica</td><td>Intento de mutar un enlace declarado con <code>fijo</code>.</td></tr>
+                <tr><td><code>desbordamiento de entero</code></td><td>Runtime / Compilador</td><td>Operación sobre <code>entero</code> fuera del rango <code>i64</code>.</td></tr>
+                <tr><td><code>división entre cero</code></td><td>Runtime / Compilador</td><td>Denominador igual a <code>0</code> o <code>0.0</code>.</td></tr>
+                <tr><td><code>límite de pasos o memoria</code></td><td>Motor embebido</td><td>Programa excedió el presupuesto de ejecución (no capturable por <code>intentar</code>).</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="docs-practice-banner">
+            <div>
+              <h3>¿Quieres poner a prueba lo aprendido?</h3>
+              <p>Experimenta con el motor WebAssembly en el Playground o resuelve los cinco retos técnicos del Laboratorio interactivo.</p>
+            </div>
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+              <a href="playground.html" class="btn-primary">Abrir Playground</a>
+              <a href="laboratorio.html" class="btn-secondary">Ir al Laboratorio</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-content">
+      <div>
+        <div class="footer-brand">
+          <img src="assets/marca/alma-logo-oscuro.svg" alt="Logo de Alma" width="20" height="20">
+          <strong>Alma</strong>
+        </div>
+        <p class="footer-meta">
+          Lenguaje de programación en español &bull; Ecosistema Auralix &bull; Licencia MIT
+        </p>
+      </div>
+
+      <nav aria-label="Enlaces del pie de página">
+        <ul class="footer-links">
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="docs.html">Documentación</a></li>
+          <li><a href="playground.html">Playground</a></li>
+          <li><a href="como-funciona.html">Cómo funciona</a></li>
+          <li><a href="instalar.html">Instalar</a></li>
+          <li><a href="laboratorio.html">Laboratorio</a></li>
+          <li><a href="https://github.com/Auralix-Studio/alma/releases" target="_blank" rel="noopener noreferrer">Releases</a></li>
+          <li><a href="https://github.com/Auralix-Studio/alma" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+
+  <script defer src="js/resaltado.js"></script>
+  <script defer src="js/docs.js"></script>
+</body>
+</html>

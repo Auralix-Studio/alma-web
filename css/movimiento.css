@@ -1,17 +1,15 @@
 /* ==========================================================================
-   ALMA — Sistema de movimiento
+   ALMA — Sistema de movimiento (solo para como-funciona.html)
    Tokens, estados iniciales y componentes animados. Sin la clase .mov (sin
-   GSAP, con movimiento reducido o por preferencia del usuario) todo se ve en
+   GSAP, con movimiento reducido o por elección del usuario) todo se ve en
    su estado final y legible.
    ========================================================================== */
 
 :root {
-  /* Duraciones: micro (respuesta), corta (estado), media (entrada), larga (narrativa) */
   --mov-micro: 160ms;
   --mov-corta: 320ms;
   --mov-media: 600ms;
   --mov-larga: 1200ms;
-  /* Curvas: salida rápida y asentamiento suave (expo.out); cruce simétrico (expo.inOut) */
   --mov-salida: cubic-bezier(0.16, 1, 0.3, 1);
   --mov-cruce: cubic-bezier(0.87, 0, 0.13, 1);
 
@@ -22,115 +20,13 @@
   --c-pun: 139, 146, 162;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* Grano de película: rompe la planitud del fondo digital */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 3000;
-  pointer-events: none;
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-
-/* Estados iniciales que GSAP lleva a su valor final. El hero solo se oculta
-   bajo la intro (primera visita): en las visitas siguientes aparece desde el
-   primer pintado, sin esperar a que cargue el JavaScript. */
-.mov-intro [data-entra],
+/* Estados iniciales que GSAP lleva a su valor final solo cuando .mov está activa. */
 .mov [data-revelar] {
   opacity: 0;
 }
 
 /* ==========================================================================
-   ENTRADA: la llama se enciende
-   ========================================================================== */
-.intro {
-  display: none;
-}
-
-.mov-intro,
-.mov-intro body {
-  overflow: hidden;
-}
-
-.mov-intro .intro {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.1rem;
-  background: var(--bg-canvas);
-  cursor: pointer;
-}
-
-.mov-intro .brand-logo-img {
-  opacity: 0;
-}
-
-.intro-llama {
-  width: 104px;
-  height: 104px;
-  overflow: visible;
-}
-
-.intro-llama-trazo {
-  fill: none;
-  stroke: var(--alma-violet-light);
-  stroke-width: 0.9;
-  stroke-linejoin: round;
-  opacity: 0;
-}
-
-.intro-llama-cuerpo {
-  fill: var(--alma-violet-light);
-  opacity: 0;
-}
-
-.intro-llama-nucleo {
-  fill: var(--alma-amber);
-  opacity: 0;
-}
-
-.intro-palabra {
-  font-family: var(--font-display);
-  font-size: 2.4rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: #fff;
-  opacity: 0;
-}
-
-.intro-palabra .letra {
-  display: inline-block;
-}
-
-.intro-pista {
-  position: absolute;
-  bottom: 2rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-
-/* ==========================================================================
-   CABECERA: progreso, indicador deslizante y control de movimiento
+   CABECERA: progreso de lectura y control de movimiento
    ========================================================================== */
 .progreso-scroll {
   position: absolute;
@@ -154,46 +50,14 @@ body::after {
   transform: scaleX(0);
 }
 
-.nav-links {
-  position: relative;
-}
-
-.nav-indicador {
-  display: none;
-}
-
-.mov .nav-indicador {
-  display: block;
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: 0;
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface-elevated);
-  border: 1px solid var(--border-medium);
-  box-shadow: 0 0 0 1px rgba(109, 74, 255, 0.08), 0 6px 18px -8px rgba(109, 74, 255, 0.6);
-  pointer-events: none;
-}
-
-.mov .nav-tab-btn {
-  position: relative;
-  z-index: 1;
-}
-
-.mov .nav-tab-btn.active {
-  background: transparent;
-  border-color: transparent;
-}
-
 .btn-movimiento {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.42rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 500;
-  padding: 0.4rem 0.75rem;
+  padding: 0.42rem 0.72rem;
   border-radius: var(--radius-sm);
   background: var(--bg-surface-elevated);
   border: 1px solid var(--border-subtle);
@@ -204,7 +68,7 @@ body::after {
 
 .btn-movimiento:hover {
   border-color: var(--border-medium);
-  color: #fff;
+  color: #ffffff;
 }
 
 .btn-movimiento[aria-pressed="true"] {
@@ -212,147 +76,15 @@ body::after {
   border-color: var(--border-amber);
 }
 
-:focus-visible {
-  outline: 2px solid var(--alma-amber);
-  outline-offset: 2px;
-}
-
-@media (max-width: 960px) {
-  .nav-container {
-    flex-wrap: wrap;
-    row-gap: 0.6rem;
-  }
-
-  .nav-links {
-    order: 3;
-    width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .nav-links::-webkit-scrollbar {
-    display: none;
-  }
-
-  .brand-telemetry {
-    display: none;
-  }
-}
-
 @media (max-width: 600px) {
-  .header-nav {
-    padding: 0.6rem 1rem;
-  }
-
-  .telemetry-badge,
-  .btn-github span,
   .btn-movimiento-texto {
     display: none;
-  }
-
-  .view-section {
-    padding: 1.75rem 1rem;
-  }
-
-  .footer-links {
-    flex-wrap: wrap;
-    gap: 0.75rem 1.25rem;
   }
 }
 
 /* ==========================================================================
-   HERO: campo léxico, título y traductor
+   PIPELINE ESQUEMÁTICO Y FOCO DE TARJETAS
    ========================================================================== */
-.hero-grid {
-  position: relative;
-  isolation: isolate;
-}
-
-.hero-grid > :not(.hero-campo) {
-  position: relative;
-  z-index: 1;
-  min-width: 0;
-}
-
-.hero-campo {
-  position: absolute;
-  top: -2.5rem;
-  bottom: 0;
-  left: 50%;
-  width: 100vw;
-  height: calc(100% + 2.5rem);
-  transform: translateX(-50%);
-  z-index: 0;
-  pointer-events: none;
-  /* Más presencia hacia el esquema (derecha), casi nada detrás del párrafo. */
-  -webkit-mask-image: radial-gradient(ellipse 60% 85% at 74% 40%, #000 30%, transparent 78%);
-  mask-image: radial-gradient(ellipse 60% 85% at 74% 40%, #000 30%, transparent 78%);
-}
-
-.hero-title {
-  font-size: clamp(2.5rem, 4.1vw, 4.4rem);
-  line-height: 1.02;
-  letter-spacing: -0.04em;
-  font-weight: 800;
-}
-
-.hero-linea {
-  display: block;
-}
-
-.hero-title .letra {
-  display: inline-block;
-  will-change: transform;
-}
-
-.hero-cursor {
-  position: absolute;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--alma-amber);
-  box-shadow: 0 0 14px var(--alma-amber);
-  pointer-events: none;
-  opacity: 0;
-}
-
-.traductor {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 1.4rem;
-  padding: 0.4rem 0.85rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.02);
-  font-family: var(--font-mono);
-  font-size: 0.92rem;
-}
-
-.traductor-par {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.traductor-en {
-  min-width: 8ch;
-  text-align: right;
-  color: var(--text-dim);
-  text-decoration: line-through;
-  text-decoration-color: rgba(239, 68, 68, 0.55);
-}
-
-.traductor-flecha {
-  color: var(--text-dim);
-}
-
-.traductor-es {
-  min-width: 10ch;
-  color: var(--alma-amber);
-  font-weight: 600;
-}
-
-/* Pipeline del hero: nodos enlazados y pulso que recorre la cadena */
 .pipeline-flow {
   position: relative;
 }
@@ -370,11 +102,7 @@ a.pipeline-node:hover {
   color: inherit;
 }
 
-/* GSAP anima transform y opacity en estos elementos: las transiciones CSS
-   quedan solo para colores, para no interferir cuadro a cuadro. */
-.mov-intro [data-entra],
-.mov [data-revelar],
-.mov .hero-actions button {
+.mov [data-revelar] {
   transition-property: background-color, border-color, color, box-shadow;
 }
 
@@ -404,11 +132,10 @@ html.mov {
 .schematic-pie {
   margin-top: 1rem;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   color: var(--text-dim);
 }
 
-/* Foco que sigue al cursor sobre tarjetas */
 [data-foco] {
   background-image: radial-gradient(380px circle at var(--mx, 50%) var(--my, -40%), rgba(155, 133, 255, 0.10), transparent 60%);
 }
@@ -425,7 +152,7 @@ html.mov {
 }
 
 .seccion-num {
-  margin-top: 0.55rem;
+  margin-top: 0.45rem;
   padding: 0.2rem 0.6rem;
   border: 1px solid var(--border-amber);
   border-radius: 999px;
@@ -439,17 +166,14 @@ html.mov {
   max-width: 70ch;
 }
 
-.specs-matrix {
-  margin-bottom: 1rem;
-}
-
 /* ==========================================================================
    DEL CÓDIGO A LA MÁQUINA
    ========================================================================== */
 .cadena {
-  padding: 0 0 4rem;
+  padding: 0 0 3.5rem;
   margin-bottom: 3.5rem;
   border-bottom: 1px solid var(--border-subtle);
+  scroll-margin-top: 5.5rem;
 }
 
 .cadena-escenario {
@@ -458,7 +182,6 @@ html.mov {
   gap: 2rem;
 }
 
-/* Riel de etapas */
 .cadena-riel {
   position: sticky;
   top: calc(var(--alto-cabecera) + 1.5rem);
@@ -528,14 +251,13 @@ html.mov {
 }
 
 .riel-btn.activa {
-  color: #fff;
+  color: #ffffff;
 }
 
 .riel-btn.activa .riel-num {
   color: var(--alma-amber);
 }
 
-/* Etapas: apiladas sin animación, superpuestas con ella */
 .etapa {
   display: flex;
   flex-direction: column;
@@ -712,7 +434,7 @@ html.mov {
   color: var(--text-dim);
 }
 
-/* 2 · AST (organigrama con conectores en CSS) */
+/* 2 · AST */
 .cad-arbol ul {
   position: relative;
   display: flex;
@@ -800,7 +522,7 @@ html.mov {
   background: var(--bg-surface-elevated);
   font-family: var(--font-mono);
   font-size: 0.85rem;
-  color: #fff;
+  color: #ffffff;
   white-space: nowrap;
 }
 
@@ -826,7 +548,7 @@ html.mov {
 .ir-cab {
   padding: 0.7rem 1rem;
   border-bottom: 1px solid var(--border-subtle);
-  color: #fff;
+  color: #ffffff;
 }
 
 .ir-meta {
@@ -895,7 +617,7 @@ html.mov {
 }
 
 .x86-asm {
-  color: #fff;
+  color: #ffffff;
 }
 
 .x86-nota {
@@ -926,7 +648,7 @@ html.mov {
   padding: 0.8rem 1rem;
   border-bottom: 1px solid var(--border-subtle);
   font-family: var(--font-mono);
-  color: #fff;
+  color: #ffffff;
 }
 
 .exe-tam {
@@ -1122,7 +844,7 @@ html.mov {
 .mem-svg .mem-cab,
 .mem-svg .mem-valor,
 .mem-svg .mem-var text {
-  fill: #fff;
+  fill: #ffffff;
 }
 
 .mem-svg .mem-cab {
@@ -1185,16 +907,10 @@ html.mov {
 }
 
 .mem-repetir:hover {
-  color: #fff;
+  color: #ffffff;
   border-color: var(--border-medium);
 }
 
 .mov .mem-repetir {
   display: inline-flex;
-}
-
-/* Salida del playground, línea a línea */
-.linea-salida {
-  display: block;
-  min-height: 1.2em;
 }
